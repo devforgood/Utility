@@ -93,8 +93,7 @@
                                         </StackPanel>
                                         <TextBlock Grid.Column="1" Text="{x:Bind TotalBytes}" VerticalAlignment="Center" Margin="0,0,12,0" />
                                         <Button Grid.Column="2" Content="Open"
-                                                Command="{Binding DataContext.NavigateToFolderCommand, ElementName=RootPage}"
-                                                CommandParameter="{x:Bind Path}" />
+                                                Tag="{x:Bind Path}" Click="OnNavigateFolderClick" />
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -111,8 +110,7 @@
                                         </StackPanel>
                                         <TextBlock Grid.Column="1" Text="{x:Bind SizeBytes}" VerticalAlignment="Center" Margin="0,0,12,0" />
                                         <Button Grid.Column="2" Content="Show in Explorer"
-                                                Command="{Binding DataContext.OpenFileLocationCommand, ElementName=RootPage}"
-                                                CommandParameter="{x:Bind Path}" />
+                                                Tag="{x:Bind Path}" Click="OnShowInExplorerClick" />
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

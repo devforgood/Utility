@@ -38,6 +38,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
                 OnPropertyChanged(nameof(VisibleFolders));
                 OnPropertyChanged(nameof(CanNavigateUp));
                 OnPropertyChanged(nameof(BreadcrumbText));
+                NavigateUpCommand.NotifyCanExecuteChanged();
             }
         }
     }

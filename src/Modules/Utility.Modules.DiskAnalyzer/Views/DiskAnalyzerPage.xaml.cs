@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using Utility.Modules.DiskAnalyzer.ViewModels;
@@ -14,6 +15,20 @@ public sealed partial class DiskAnalyzerPage : Page
             if (DataContext is DiskAnalyzerViewModel viewModel)
                 viewModel.NavigateToFolderCommand.Execute(folder.Path);
         };
+    }
+
+    private void OnNavigateFolderClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string path } &&
+            DataContext is DiskAnalyzerViewModel viewModel)
+            viewModel.NavigateToFolderCommand.Execute(path);
+    }
+
+    private void OnShowInExplorerClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string path } &&
+            DataContext is DiskAnalyzerViewModel viewModel)
+            viewModel.OpenFileLocationCommand.Execute(path);
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
