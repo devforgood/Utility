@@ -1,3 +1,4 @@
+using Xunit;
 using Utility.Core.Models;
 
 namespace Utility.Core.Tests.Models;
