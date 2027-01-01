@@ -5,9 +5,9 @@ using Utility.Core.Models;
 
 namespace Utility.Modules.DiskAnalyzer.Views;
 
-public sealed class FolderTreemap : UserControl
+public sealed partial class FolderTreemap : UserControl
 {
-    private readonly Canvas _canvas = new();
+    private Canvas _canvas = null!;
 
     public event Action<DirectoryUsageSummary>? FolderInvoked;
 
@@ -26,7 +26,8 @@ public sealed class FolderTreemap : UserControl
 
     public FolderTreemap()
     {
-        Content = _canvas;
+        InitializeComponent();
+        _canvas = TreemapCanvas;
         MinHeight = 220;
         SizeChanged += (_, _) => RenderTreemap();
     }

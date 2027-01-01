@@ -115,6 +115,20 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         }
     }
 
+    public bool IsFindingDuplicates
+    {
+        get => _isFindingDuplicates;
+        private set
+        {
+            if (SetProperty(ref _isFindingDuplicates, value))
+            {
+                ScanCommand.NotifyCanExecuteChanged();
+                FindDuplicatesCommand.NotifyCanExecuteChanged();
+                CancelDuplicateScanCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
     public bool IsFileSortDescending
     {
         get => _isFileSortDescending;
