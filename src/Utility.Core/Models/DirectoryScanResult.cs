@@ -2,6 +2,8 @@ namespace Utility.Core.Models;
 
 public sealed record FileTypeSummary(string Extension, long FileCount, long TotalBytes);
 
+public sealed record LargeFileSummary(string Path, string Name, long SizeBytes, string Extension);
+
 public sealed record DirectoryUsageSummary(
     string Path,
     string Name,
@@ -20,6 +22,7 @@ public sealed record DirectoryScanResult(
     long TotalBytes,
     IReadOnlyList<FileTypeSummary> FileTypes,
     IReadOnlyList<DirectoryUsageSummary> Directories,
+    IReadOnlyList<LargeFileSummary> LargestFiles,
     IReadOnlyList<ScanIssue> Issues,
     long ErrorCount,
     TimeSpan Duration)

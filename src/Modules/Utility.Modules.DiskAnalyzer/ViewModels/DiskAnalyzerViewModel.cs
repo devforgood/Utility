@@ -10,19 +10,54 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
 {
     private readonly IDriveCatalog _driveCatalog;
     private readonly IDirectoryScanner _directoryScanner;
+    private readonly IFileExplorer _fileExplorer;
     private bool _isLoading;
     private bool _isScanning;
     private string _statusMessage = "Ready";
     private string _progressMessage = string.Empty;
+    private string _currentFolderPath = string.Empty;
     private DriveSnapshot? _selectedDrive;
     private DirectoryScanResult? _scanResult;
     private CancellationTokenSource? _scanCancellation;
 
     public ObservableCollection<DriveSnapshot> Drives { get; } = [];
+    public IReadOnlyList<DirectoryUsageSummary> VisibleFolders =>
+        ScanResult?.Directories
+            .Where(directory => string.Equals(
+                directory.ParentPath, CurrentFolderPath, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(directory => directory.TotalBytes)
+            .ToArray() ?? [];
+
+    public string CurrentFolderPath
+    {
+        get => _currentFolderPath;
+        private set
+        {
+            if (SetProperty(ref _currentFolderPath, value))
+            {
+                OnPropertyChanged(nameof(VisibleFolders));
+                OnPropertyChanged(nameof(CanNavigateUp));
+                OnPropertyChanged(nameof(BreadcrumbText));
+            }
+        }
+    }
+
+    public string BreadcrumbText => CurrentFolderPath;
+    public bool CanNavigateUp => ScanResult is not null &&
+        !string.Equals(CurrentFolderPath, ScanResult.RootPath, StringComparison.OrdinalIgnoreCase);
+
     public DirectoryScanResult? ScanResult
     {
         get => _scanResult;
-        private set => SetProperty(ref _scanResult, value);
+        private set
+        {
+            if (SetProperty(ref _scanResult, value))
+            {
+                CurrentFolderPath = value?.RootPath ?? string.Empty;
+                OnPropertyChanged(nameof(VisibleFolders));
+                OnPropertyChanged(nameof(CanNavigateUp));
+            }
+        }
     }
 
     public DriveSnapshot? SelectedDrive
@@ -66,10 +101,14 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         set => SetProperty(ref _progressMessage, value);
     }
 
-    public DiskAnalyzerViewModel(IDriveCatalog driveCatalog, IDirectoryScanner directoryScanner)
+    public DiskAnalyzerViewModel(
+        IDriveCatalog driveCatalog,
+        IDirectoryScanner directoryScanner,
+        IFileExplorer fileExplorer)
     {
         _driveCatalog = driveCatalog;
         _directoryScanner = directoryScanner;
+        _fileExplorer = fileExplorer;
     }
 
     [RelayCommand]
@@ -140,10 +179,54 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         }
     }
 
-    private bool CanStartScan() => SelectedDrive is not null && !IsScanning;
+    [RelayCommand(CanExecute = nameof(CanNavigateUp))]
+    private void NavigateUp()
+    {
+        if (ScanResult is null || !CanNavigateUp)
+            return;
+
+        var parent = ScanResult.Directories.FirstOrDefault(directory =>
+            string.Equals(directory.Path, CurrentFolderPath, StringComparison.OrdinalIgnoreCase))?.ParentPath;
+        if (parent is not null)
+            CurrentFolderPath = parent;
+    }
+
+    [RelayCommand]
+    private void NavigateToFolder(string? path)
+    {
+        if (ScanResult is null || string.IsNullOrWhiteSpace(path))
+            return;
+
+        if (ScanResult.Directories.Any(directory =>
+                string.Equals(directory.Path, path, StringComparison.OrdinalIgnoreCase)))
+            CurrentFolderPath = path;
+    }
+
+    [RelayCommand]
+    private void NavigateToRoot()
+    {
+        if (ScanResult is not null)
+            CurrentFolderPath = ScanResult.RootPath;
+    }
+
+    [RelayCommand]
+    private void OpenFolder(string? path)
+    {
+        if (!string.IsNullOrWhiteSpace(path))
+            _fileExplorer.OpenPath(path);
+    }
+
+    [RelayCommand]
+    private void OpenFileLocation(string? path)
+    {
+        if (!string.IsNullOrWhiteSpace(path))
+            _fileExplorer.OpenPath(path);
+    }
 
     [RelayCommand(CanExecute = nameof(IsScanning))]
     private void CancelScan() => _scanCancellation?.Cancel();
+
+    private bool CanStartScan() => SelectedDrive is not null && !IsScanning;
 
     private static string FormatBytes(long bytes)
     {

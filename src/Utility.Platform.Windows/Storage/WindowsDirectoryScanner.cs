@@ -8,6 +8,7 @@ namespace Utility.Platform.Windows.Storage;
 public sealed class WindowsDirectoryScanner : IDirectoryScanner
 {
     private const int MaxStoredIssues = 1_000;
+    private const int MaxLargestFiles = 100;
 
     public Task<DirectoryScanResult> ScanAsync(
         string rootPath,
@@ -32,9 +33,9 @@ public sealed class WindowsDirectoryScanner : IDirectoryScanner
         var directoryNodes = new Dictionary<string, DirectoryNode>(StringComparer.OrdinalIgnoreCase);
         var extensionTotals = new Dictionary<string, (long Count, long Bytes)>(
             StringComparer.OrdinalIgnoreCase);
+        var largestFiles = new PriorityQueue<LargeFileSummary, long>();
         var issues = new List<ScanIssue>();
-        var rootNode = new DirectoryNode(fullRootPath, null);
-        directoryNodes.Add(fullRootPath, rootNode);
+        directoryNodes.Add(fullRootPath, new DirectoryNode(fullRootPath, null));
 
         long filesScanned = 0;
         long directoriesScanned = 0;
@@ -85,6 +86,17 @@ public sealed class WindowsDirectoryScanner : IDirectoryScanner
 
                         var current = extensionTotals.GetValueOrDefault(extension);
                         extensionTotals[extension] = (current.Count + 1, current.Bytes + fileLength);
+
+                        var largeFile = new LargeFileSummary(
+                            entryPath, fileInfo.Name, fileLength, extension);
+                        if (largestFiles.Count < MaxLargestFiles)
+                            largestFiles.Enqueue(largeFile, fileLength);
+                        else if (largestFiles.TryPeek(out _, out var smallestSize) &&
+                                 fileLength > smallestSize)
+                        {
+                            largestFiles.Dequeue();
+                            largestFiles.Enqueue(largeFile, fileLength);
+                        }
                     }
                     catch (Exception exception) when (IsRecoverable(exception))
                     {
@@ -101,7 +113,6 @@ public sealed class WindowsDirectoryScanner : IDirectoryScanner
                 currentDirectory, filesScanned, directoriesScanned, totalBytes, errorCount));
         }
 
-        // Child totals are folded into their parents from deepest to shallowest.
         foreach (var node in directoryNodes.Values)
             node.TotalBytes = node.DirectBytes;
 
@@ -126,7 +137,9 @@ public sealed class WindowsDirectoryScanner : IDirectoryScanner
         var directories = directoryNodes.Values
             .Select(node => new DirectoryUsageSummary(
                 node.Path,
-                node.ParentPath is null ? Path.GetFileName(node.Path.TrimEnd(Path.DirectorySeparatorChar)) : Path.GetFileName(node.Path),
+                node.ParentPath is null
+                    ? Path.GetFileName(node.Path.TrimEnd(Path.DirectorySeparatorChar))
+                    : Path.GetFileName(node.Path),
                 node.ParentPath,
                 node.DirectBytes,
                 node.TotalBytes,
@@ -135,9 +148,14 @@ public sealed class WindowsDirectoryScanner : IDirectoryScanner
             .OrderByDescending(node => node.TotalBytes)
             .ToArray();
 
+        var topFiles = largestFiles.UnorderedItems
+            .Select(item => item.Element)
+            .OrderByDescending(file => file.SizeBytes)
+            .ToArray();
+
         return new DirectoryScanResult(
             fullRootPath, filesScanned, directoriesScanned, totalBytes,
-            fileTypes, directories, issues, errorCount, stopwatch.Elapsed);
+            fileTypes, directories, topFiles, issues, errorCount, stopwatch.Elapsed);
     }
 
     private static int GetDepth(string path, string rootPath)

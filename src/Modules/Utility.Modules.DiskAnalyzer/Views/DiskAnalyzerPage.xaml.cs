@@ -9,6 +9,11 @@ public sealed partial class DiskAnalyzerPage : Page
     public DiskAnalyzerPage()
     {
         InitializeComponent();
+        FolderMap.FolderInvoked += folder =>
+        {
+            if (DataContext is DiskAnalyzerViewModel viewModel)
+                viewModel.NavigateToFolderCommand.Execute(folder.Path);
+        };
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)

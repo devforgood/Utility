@@ -34,7 +34,7 @@ public sealed class DirectoryScanResultTests
             new DirectoryUsageSummary(@"C:\Data\Large\Nested", "Nested", @"C:\Data\Large", 500, 500, 2, 0)
         };
         var result = new DirectoryScanResult(
-            @"C:\Data", 8, 3, 1_500, [], directories, [], 0, TimeSpan.Zero);
+            @"C:\Data", 8, 3, 1_500, [], directories, [], [], 0, TimeSpan.Zero);
 
         var top = result.TopDirectories;
 

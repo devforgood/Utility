@@ -1,8 +1,6 @@
-using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Shapes;
 using Utility.Core.Models;
 
 namespace Utility.Modules.DiskAnalyzer.Views;
@@ -10,6 +8,8 @@ namespace Utility.Modules.DiskAnalyzer.Views;
 public sealed class FolderTreemap : UserControl
 {
     private readonly Canvas _canvas = new();
+
+    public event Action<DirectoryUsageSummary>? FolderInvoked;
 
     public static readonly DependencyProperty ItemsProperty =
         DependencyProperty.Register(
@@ -45,12 +45,10 @@ public sealed class FolderTreemap : UserControl
             .OrderByDescending(item => item.TotalBytes)
             .ToList();
 
-        var width = ActualWidth;
-        var height = ActualHeight;
-        if (items is null || items.Count == 0 || width <= 0 || height <= 0)
+        if (items is null || items.Count == 0 || ActualWidth <= 0 || ActualHeight <= 0)
             return;
 
-        Layout(items, new Windows.Foundation.Rect(0, 0, width, height), horizontal: true);
+        Layout(items, new Windows.Foundation.Rect(0, 0, ActualWidth, ActualHeight), true);
     }
 
     private void Layout(
@@ -60,7 +58,6 @@ public sealed class FolderTreemap : UserControl
     {
         if (items.Count == 0 || bounds.Width < 1 || bounds.Height < 1)
             return;
-
         if (items.Count == 1)
         {
             AddTile(items[0], bounds);
@@ -71,7 +68,6 @@ public sealed class FolderTreemap : UserControl
         var half = total / 2;
         var accumulated = 0d;
         var splitIndex = 0;
-
         for (; splitIndex < items.Count - 1; splitIndex++)
         {
             accumulated += items[splitIndex].TotalBytes;
@@ -106,15 +102,16 @@ public sealed class FolderTreemap : UserControl
 
     private void AddTile(DirectoryUsageSummary item, Windows.Foundation.Rect bounds)
     {
-        var border = new Border
+        var tile = new Button
         {
             Width = Math.Max(0, bounds.Width - 3),
             Height = Math.Max(0, bounds.Height - 3),
-            Margin = new Thickness(1.5),
             Padding = new Thickness(8),
-            CornerRadius = new CornerRadius(6),
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch,
             Background = new SolidColorBrush(GetTileColor(item.Name)),
-            Child = new StackPanel
+            BorderThickness = new Thickness(0),
+            Content = new StackPanel
             {
                 Spacing = 3,
                 Children =
@@ -136,17 +133,17 @@ public sealed class FolderTreemap : UserControl
                 }
             }
         };
-
-        ToolTipService.SetToolTip(border,
+        ToolTipService.SetToolTip(tile,
             $"{item.Path}\n{FormatBytes(item.TotalBytes)} · {item.FileCount:N0} files · {item.SubdirectoryCount:N0} subfolders");
-        Canvas.SetLeft(border, bounds.X);
-        Canvas.SetTop(border, bounds.Y);
-        _canvas.Children.Add(border);
+        tile.Click += (_, _) => FolderInvoked?.Invoke(item);
+        Canvas.SetLeft(tile, bounds.X + 1.5);
+        Canvas.SetTop(tile, bounds.Y + 1.5);
+        _canvas.Children.Add(tile);
     }
 
     private static Windows.UI.Color GetTileColor(string value)
     {
-        var hash = Math.Abs(StringComparer.OrdinalIgnoreCase.GetHashCode(value));
+        var hash = StringComparer.OrdinalIgnoreCase.GetHashCode(value) & 0x7fffffff;
         var hue = hash % 360;
         var sector = hue / 60d;
         var x = 0.55 * (1 - Math.Abs(sector % 2 - 1));

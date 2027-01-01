@@ -8,8 +8,14 @@ and avoiding accidental traversal into mounted or linked trees.
 
 For each regular file it reads metadata length and aggregates count and bytes by extension.
 It also records direct file usage for each directory, then folds child totals into parents
-from deepest to shallowest. This produces a complete directory hierarchy with direct and
-recursive byte totals without rescanning the tree.
+from deepest to shallowest. The scanner maintains a bounded min-heap and retains only the
+100 largest files, avoiding an in-memory record for every file on large disks.
+
+## Navigation and explorer integration
+
+The folder map and subfolder list navigate within the completed scan snapshot. The Up and
+Root controls move through the scanned hierarchy without additional disk I/O. The file
+Top 100 list can open Windows Explorer with the selected file highlighted.
 
 ## Error policy
 
@@ -19,10 +25,9 @@ Cancellation is checked between directory entries and before each directory.
 
 ## Folder usage map
 
-The first treemap view shows up to 40 immediate child directories of the scanned root.
-Tile area is proportional to each directory's recursive total bytes. Empty directories and
-directories with zero-byte content are omitted from the map but remain in the directory
-result. Selecting a folder for drill-down is a follow-up feature.
+The treemap shows immediate child directories of the current folder. Tile area is proportional
+to each directory's recursive total bytes. Empty directories and directories with zero-byte
+content are omitted from the map but remain in the directory result.
 
 ## Known limitations
 
@@ -31,4 +36,5 @@ result. Selecting a folder for drill-down is a follow-up feature.
 - Reparse points are skipped rather than followed.
 - Progress is reported after each directory is processed, not as a percentage because
   the total directory count is unknown until traversal completes.
-- The first implementation does not persist scan results or support incremental rescans.
+- File lists are currently limited to the global largest 100 files; arbitrary per-folder
+  file listing and incremental rescans are future work.
