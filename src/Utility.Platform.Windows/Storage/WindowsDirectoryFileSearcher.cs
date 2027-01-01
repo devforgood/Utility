@@ -51,7 +51,10 @@ public sealed class WindowsDirectoryFileSearcher : IDirectoryFileSearcher
                         {
                             var info = new FileInfo(path);
                             if (!info.Exists)
+                            {
+                                skippedFiles++;
                                 continue;
+                            }
 
                             var entry = new DirectoryFileEntry(
                                 info.FullName, info.Name, info.Extension, info.Length, info.LastWriteTime);

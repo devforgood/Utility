@@ -314,7 +314,9 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         {
             ScanResult = await _directoryScanner.ScanAsync(
                 SelectedDrive.RootPath, progress, _scanCancellation.Token);
-            StatusMessage = $"Scan completed in {ScanResult.Duration.TotalSeconds:N1}s.";
+            StatusMessage = ScanResult.ErrorCount == 0
+                ? $"Scan completed in {ScanResult.Duration.TotalSeconds:N1}s."
+                : $"Scan completed in {ScanResult.Duration.TotalSeconds:N1}s · {ScanResult.ErrorCount:N0} filesystem error(s).";
             await LoadFilesAsync();
         }
         catch (OperationCanceledException)
