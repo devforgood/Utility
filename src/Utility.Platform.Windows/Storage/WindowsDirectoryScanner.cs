@@ -28,6 +28,12 @@ public sealed class WindowsDirectoryScanner : IDirectoryScanner
         if (!Directory.Exists(fullRootPath))
             throw new DirectoryNotFoundException($"Directory not found: {fullRootPath}");
 
+        // Reparse points are excluded from traversal. Apply the same rule to the
+        // selected root so a symbolic link or junction cannot bypass that policy.
+        var rootAttributes = File.GetAttributes(fullRootPath);
+        if ((rootAttributes & FileAttributes.ReparsePoint) != 0)
+            throw new IOException($"Cannot scan a reparse-point root directory: {fullRootPath}");
+
         var stopwatch = Stopwatch.StartNew();
         var pendingDirectories = new Stack<string>();
         var directoryNodes = new Dictionary<string, DirectoryNode>(StringComparer.OrdinalIgnoreCase);
@@ -106,6 +112,8 @@ public sealed class WindowsDirectoryScanner : IDirectoryScanner
             }
             catch (Exception exception) when (IsRecoverable(exception))
             {
+                // Enumeration can fail after yielding some entries. Keep the
+                // entries already observed and record the directory-level failure.
                 RecordIssue(currentDirectory, exception, issues, ref errorCount);
             }
 

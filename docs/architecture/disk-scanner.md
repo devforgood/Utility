@@ -3,13 +3,22 @@
 ## Scan pipeline
 
 The scanner runs outside the UI thread and traverses directories with an explicit stack.
-It does not follow reparse points (including directory symbolic links), preventing cycles
-and avoiding accidental traversal into mounted or linked trees.
+It does not follow reparse points (including directory symbolic links and junctions),
+preventing cycles and avoiding accidental traversal into mounted or linked trees. The
+selected root is checked too; a root that is itself a reparse point is rejected rather
+than traversed.
 
 For each regular file it reads metadata length and aggregates count and bytes by extension.
 It also records direct file usage for each directory, then folds child totals into parents
 from deepest to shallowest. The scanner maintains a bounded min-heap and retains only the
 100 largest files, avoiding an in-memory record for every file on large disks.
+
+The scan is a best-effort observation, not a transactional filesystem snapshot. Files and
+directories can change while traversal is running. Totals include entries whose metadata
+was successfully observed; entries that disappear or become inaccessible are reported as
+issues when the filesystem surfaces a recoverable error. A directory enumeration failure
+does not discard entries already yielded from that directory, but entries not yet yielded
+cannot be included.
 
 ## Folder navigation and file listing
 
@@ -29,7 +38,8 @@ it never performs permanent deletion through this feature.
 
 Recoverable I/O, access, and security exceptions are recorded per path and scanning continues.
 The result stores at most 1,000 issue details while preserving the total error count.
-Cancellation is checked between directory entries and before each directory.
+Cancellation is checked between directory entries and before each directory. The selected
+root must be a readable, non-reparse directory; failures validating the root abort the scan.
 
 ## Folder usage map
 
