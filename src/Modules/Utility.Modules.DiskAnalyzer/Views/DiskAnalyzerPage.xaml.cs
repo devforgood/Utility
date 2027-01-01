@@ -7,12 +7,13 @@ namespace Utility.Modules.DiskAnalyzer.Views;
 
 public sealed partial class DiskAnalyzerPage : Page
 {
+    private FolderTreemap _folderMap = null!;
     public DiskAnalyzerPage()
     {
         InitializeComponent();
-        var folderMap = new FolderTreemap { Height = 300 };
-        FolderMapHost.Children.Add(folderMap);
-        folderMap.FolderInvoked += folder =>
+        _folderMap = new FolderTreemap { Height = 300 };
+        FolderMapHost.Children.Add(_folderMap);
+        _folderMap.FolderInvoked += folder =>
         {
             if (DataContext is DiskAnalyzerViewModel viewModel)
                 viewModel.NavigateToFolderCommand.Execute(folder.Path);
@@ -20,7 +21,7 @@ public sealed partial class DiskAnalyzerPage : Page
         DataContextChanged += (_, _) =>
         {
             if (DataContext is DiskAnalyzerViewModel viewModel)
-                folderMap.Items = viewModel.VisibleFolders;
+                _folderMap.Items = viewModel.VisibleFolders;
         };
     }
 
@@ -108,7 +109,7 @@ public sealed partial class DiskAnalyzerPage : Page
         if (e.Parameter is DiskAnalyzerViewModel viewModel)
         {
             DataContext = viewModel;
-            folderMap.Items = viewModel.VisibleFolders;
+            _folderMap.Items = viewModel.VisibleFolders;
             viewModel.PropertyChanged += (_, args) =>
             {
                 if (args.PropertyName == nameof(DiskAnalyzerViewModel.VisibleFolders))
