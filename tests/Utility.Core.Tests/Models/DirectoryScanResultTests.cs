@@ -23,4 +23,23 @@ public sealed class DirectoryScanResultTests
         Assert.Equal(500, progress.TotalBytes);
         Assert.Equal(1, progress.ErrorCount);
     }
+
+    [Fact]
+    public void TopDirectories_ReturnsOnlyRootChildrenOrderedByTotalBytes()
+    {
+        var directories = new[]
+        {
+            new DirectoryUsageSummary(@"C:\Data\Small", "Small", @"C:\Data", 100, 100, 1, 0),
+            new DirectoryUsageSummary(@"C:\Data\Large", "Large", @"C:\Data", 900, 900, 5, 2),
+            new DirectoryUsageSummary(@"C:\Data\Large\Nested", "Nested", @"C:\Data\Large", 500, 500, 2, 0)
+        };
+        var result = new DirectoryScanResult(
+            @"C:\Data", 8, 3, 1_500, [], directories, [], 0, TimeSpan.Zero);
+
+        var top = result.TopDirectories;
+
+        Assert.Equal(2, top.Count);
+        Assert.Equal("Large", top[0].Name);
+        Assert.Equal("Small", top[1].Name);
+    }
 }
