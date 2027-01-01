@@ -113,7 +113,7 @@ public sealed partial class DiskAnalyzerPage : Page
             viewModel.PropertyChanged += (_, args) =>
             {
                 if (args.PropertyName == nameof(DiskAnalyzerViewModel.VisibleFolders))
-                    folderMap.Items = viewModel.VisibleFolders;
+                    _folderMap.Items = viewModel.VisibleFolders;
             };
             viewModel.LoadDrivesCommand.Execute(null);
         }
