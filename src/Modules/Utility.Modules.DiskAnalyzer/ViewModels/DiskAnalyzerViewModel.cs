@@ -9,14 +9,22 @@ namespace Utility.Modules.DiskAnalyzer.ViewModels;
 public sealed partial class DiskAnalyzerViewModel : ObservableObject
 {
     private readonly IDriveCatalog _driveCatalog;
+    private bool _isLoading;
+    private string _statusMessage = "Ready";
 
     public ObservableCollection<DriveSnapshot> Drives { get; } = [];
 
-    [ObservableProperty]
-    public partial bool IsLoading { get; set; }
+    public bool IsLoading
+    {
+        get => _isLoading;
+        set => SetProperty(ref _isLoading, value);
+    }
 
-    [ObservableProperty]
-    public partial string StatusMessage { get; set; } = "Ready";
+    public string StatusMessage
+    {
+        get => _statusMessage;
+        set => SetProperty(ref _statusMessage, value);
+    }
 
     public DiskAnalyzerViewModel(IDriveCatalog driveCatalog)
     {
