@@ -178,6 +178,15 @@ public sealed class WindowsDirectoryScanner : IDirectoryScanner
     private static bool IsRecoverable(Exception exception) =>
         exception is UnauthorizedAccessException or IOException or SecurityException;
 
+    private static ScanIssueKind ClassifyIssue(Exception exception) => exception switch
+    {
+        UnauthorizedAccessException => ScanIssueKind.AccessDenied,
+        FileNotFoundException or DirectoryNotFoundException => ScanIssueKind.NotFound,
+        SecurityException => ScanIssueKind.Security,
+        IOException => ScanIssueKind.Io,
+        _ => ScanIssueKind.Other
+    };
+
     private static void RecordIssue(
         string path,
         Exception exception,

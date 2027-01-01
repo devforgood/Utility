@@ -35,7 +35,8 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
     private int _selectedFileSortIndex = 0;
     private int _currentFilePage;
     private int _filePageCount;
-    private int _fileTotalCount;\n    private int _selectedScanIssueFilterIndex;
+    private int _fileTotalCount;
+    private int _selectedScanIssueFilterIndex;
     private string _statusMessage = "Ready";
     private string _progressMessage = string.Empty;
     private string _filePageStatus = "No folder selected";
@@ -47,7 +48,8 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
 
     public ObservableCollection<DriveSnapshot> Drives { get; } = [];
     public ObservableCollection<DirectoryFileEntry> CurrentFiles { get; } = [];
-    public ObservableCollection<DuplicateFileGroup> DuplicateGroups { get; } = [];\n    public ObservableCollection<ScanIssue> VisibleScanIssues { get; } = [];
+    public ObservableCollection<DuplicateFileGroup> DuplicateGroups { get; } = [];
+    public ObservableCollection<ScanIssue> VisibleScanIssues { get; } = [];
 
     public int SelectedScanIssueFilterIndex
     {
@@ -113,6 +115,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
                 CurrentFolderPath = value?.RootPath ?? string.Empty;
                 OnPropertyChanged(nameof(VisibleFolders));
                 OnPropertyChanged(nameof(CanNavigateUp));
+                RefreshVisibleScanIssues();
             }
         }
     }
@@ -297,6 +300,31 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         finally
         {
             IsLoading = false;
+        }
+    }
+
+    private void RefreshVisibleScanIssues()
+    {
+        VisibleScanIssues.Clear();
+        if (ScanResult is null)
+            return;
+
+        var issues = ScanResult.Issues.AsEnumerable();
+        issues = SelectedScanIssueFilterIndex switch
+        {
+            1 => issues.Where(issue => issue.Kind == ScanIssueKind.AccessDenied),
+            2 => issues.Where(issue => issue.Kind == ScanIssueKind.NotFound),
+            3 => issues.Where(issue => issue.Kind == ScanIssueKind.Security),
+            4 => issues.Where(issue => issue.Kind == ScanIssueKind.Io),
+            5 => issues.Where(issue => issue.Kind == ScanIssueKind.Other),
+            _ => issues
+        };
+
+        foreach (var issue in issues
+                     .OrderBy(issue => issue.Kind)
+                     .ThenBy(issue => issue.Path, StringComparer.OrdinalIgnoreCase))
+        {
+            VisibleScanIssues.Add(issue);
         }
     }
 
