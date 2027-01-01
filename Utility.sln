@@ -14,6 +14,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Utility.Modules.DiskAnalyze
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Utility.Core.Tests", "tests\Utility.Core.Tests\Utility.Core.Tests.csproj", "{A1B9D4F1-6F3C-4D5A-9B8E-100000000006}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Utility.Platform.Windows.Tests", "tests\Utility.Platform.Windows.Tests\Utility.Platform.Windows.Tests.csproj", "{A1B9D4F1-6F3C-4D5A-9B8E-100000000007}"
+EndProject
 Global
   GlobalSection(SolutionConfigurationPlatforms) = preSolution
     Debug|Any CPU = Debug|Any CPU
@@ -25,6 +27,7 @@ Global
     {A1B9D4F1-6F3C-4D5A-9B8E-100000000001}.Release|Any CPU.ActiveCfg = Release|Any CPU
     {A1B9D4F1-6F3C-4D5A-9B8E-100000000001}.Release|Any CPU.Build.0 = Release|Any CPU
     {A1B9D4F1-6F3C-4D5A-9B8E-100000000002}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+    {A1B9D4F1-6F3C-4D5A-9B8E-100000000002}.Debug|Any CPU.Build.0 = Debug|Any CPU
     {A1B9D4F1-6F3C-4D5A-9B8E-100000000002}.Debug|Any CPU.Build.0 = Debug|Any CPU
     {A1B9D4F1-6F3C-4D5A-9B8E-100000000002}.Release|Any CPU.ActiveCfg = Release|Any CPU
     {A1B9D4F1-6F3C-4D5A-9B8E-100000000002}.Release|Any CPU.Build.0 = Release|Any CPU
@@ -42,7 +45,13 @@ Global
     {A1B9D4F1-6F3C-4D5A-9B8E-100000000005}.Release|Any CPU.Build.0 = Release|Any CPU
     {A1B9D4F1-6F3C-4D5A-9B8E-100000000006}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
     {A1B9D4F1-6F3C-4D5A-9B8E-100000000006}.Debug|Any CPU.Build.0 = Debug|Any CPU
+    {A1B9D4F1-6F3C-4D5A-9B8E-100000000006}.Debug|Any CPU.Build.0 = Debug|Any CPU
     {A1B9D4F1-6F3C-4D5A-9B8E-100000000006}.Release|Any CPU.ActiveCfg = Release|Any CPU
     {A1B9D4F1-6F3C-4D5A-9B8E-100000000006}.Release|Any CPU.Build.0 = Release|Any CPU
+    {A1B9D4F1-6F3C-4D5A-9B8E-100000000007}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+    {A1B9D4F1-6F3C-4D5A-9B8E-100000000007}.Debug|Any CPU.Build.0 = Debug|Any CPU
+    {A1B9D4F1-6F3C-4D5A-9B8E-100000000007}.Debug|Any CPU.Build.0 = Debug|Any CPU
+    {A1B9D4F1-6F3C-4D5A-9B8E-100000000007}.Release|Any CPU.ActiveCfg = Release|Any CPU
+    {A1B9D4F1-6F3C-4D5A-9B8E-100000000007}.Release|Any CPU.Build.0 = Release|Any CPU
   EndGlobalSection
 EndGlobal
