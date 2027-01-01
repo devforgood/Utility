@@ -28,7 +28,11 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
     public DriveSnapshot? SelectedDrive
     {
         get => _selectedDrive;
-        set => SetProperty(ref _selectedDrive, value);
+        set
+        {
+            if (SetProperty(ref _selectedDrive, value))
+                ScanCommand.NotifyCanExecuteChanged();
+        }
     }
 
     public bool IsLoading
