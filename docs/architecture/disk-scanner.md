@@ -63,3 +63,14 @@ Hashing opens files for asynchronous sequential reads and allows concurrent read
 to avoid unnecessarily locking files. Files that disappear, become inaccessible, or cannot
 be read are counted as recoverable errors. Duplicate detection does not delete or modify
 files. Reparse points are skipped, and hard links may still be represented as separate paths.
+
+
+## File search
+
+The live file search supports case-insensitive filename substring and extension filters,
+inclusive minimum/maximum logical size, modified-date range, and optional recursive
+traversal from the currently selected folder. Recursive traversal is iterative, checks
+cancellation between entries, and skips reparse points to avoid cycles and unexpected
+mount traversal. Results use the same sort and 100-entry paging controls as the current
+folder listing. Search filters are validated before execution; sizes are entered in bytes
+and dates use the current Windows locale's date parsing.

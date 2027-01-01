@@ -27,6 +27,7 @@ public partial class App : Application
         services.AddSingleton<IFileExplorer, WindowsFileExplorer>();
         services.AddSingleton<IFileOperations, WindowsFileOperations>();
         services.AddSingleton<IDuplicateFileFinder, WindowsDuplicateFileFinder>();
+        services.AddSingleton<IDirectoryFileSearcher, WindowsDirectoryFileSearcher>();
 
         IUtilityModule[] modules =
         [

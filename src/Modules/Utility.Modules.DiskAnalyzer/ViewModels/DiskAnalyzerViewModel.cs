@@ -15,6 +15,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
     private readonly IFileExplorer _fileExplorer;
     private readonly IFileOperations _fileOperations;
     private readonly IDuplicateFileFinder _duplicateFileFinder;
+    private readonly IDirectoryFileSearcher _directoryFileSearcher;
     private CancellationTokenSource? _duplicateScanCancellation;
     private bool _isFindingDuplicates;
     private string _duplicateProgressMessage = "Duplicate scan has not been run.";
@@ -22,6 +23,15 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
     private bool _isLoadingFiles;
     private bool _isScanning;
     private bool _isFileSortDescending = true;
+    private bool _isRecursiveFileSearch;
+    private bool _isFileSearchActive;
+    private bool _isSearchingFiles;
+    private string _fileSearchName = string.Empty;
+    private string _fileSearchExtension = string.Empty;
+    private string _fileSearchMinSize = string.Empty;
+    private string _fileSearchMaxSize = string.Empty;
+    private string _fileSearchModifiedAfter = string.Empty;
+    private string _fileSearchModifiedBefore = string.Empty;
     private int _selectedFileSortIndex = 0;
     private int _currentFilePage;
     private int _filePageCount;
@@ -38,6 +48,24 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
     public ObservableCollection<DriveSnapshot> Drives { get; } = [];
     public ObservableCollection<DirectoryFileEntry> CurrentFiles { get; } = [];
     public ObservableCollection<DuplicateFileGroup> DuplicateGroups { get; } = [];
+
+    public string FileSearchName { get => _fileSearchName; set => SetProperty(ref _fileSearchName, value); }
+    public string FileSearchExtension { get => _fileSearchExtension; set => SetProperty(ref _fileSearchExtension, value); }
+    public string FileSearchMinSize { get => _fileSearchMinSize; set => SetProperty(ref _fileSearchMinSize, value); }
+    public string FileSearchMaxSize { get => _fileSearchMaxSize; set => SetProperty(ref _fileSearchMaxSize, value); }
+    public string FileSearchModifiedAfter { get => _fileSearchModifiedAfter; set => SetProperty(ref _fileSearchModifiedAfter, value); }
+    public string FileSearchModifiedBefore { get => _fileSearchModifiedBefore; set => SetProperty(ref _fileSearchModifiedBefore, value); }
+    public bool IsRecursiveFileSearch { get => _isRecursiveFileSearch; set => SetProperty(ref _isRecursiveFileSearch, value); }
+    public bool IsFileSearchActive { get => _isFileSearchActive; private set => SetProperty(ref _isFileSearchActive, value); }
+    public bool IsSearchingFiles
+    {
+        get => _isSearchingFiles;
+        private set
+        {
+            if (SetProperty(ref _isSearchingFiles, value))
+                CancelFileSearchCommand.NotifyCanExecuteChanged();
+        }
+    }
 
     public IReadOnlyList<DirectoryUsageSummary> VisibleFolders =>
         ScanResult?.Directories
@@ -223,7 +251,8 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         IDirectoryFileBrowser directoryFileBrowser,
         IFileExplorer fileExplorer,
         IFileOperations fileOperations,
-        IDuplicateFileFinder duplicateFileFinder)
+        IDuplicateFileFinder duplicateFileFinder,
+        IDirectoryFileSearcher directoryFileSearcher)
     {
         _driveCatalog = driveCatalog;
         _directoryScanner = directoryScanner;
@@ -231,6 +260,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         _fileExplorer = fileExplorer;
         _fileOperations = fileOperations;
         _duplicateFileFinder = duplicateFileFinder;
+        _directoryFileSearcher = directoryFileSearcher;
     }
 
     [RelayCommand]
@@ -327,9 +357,21 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
                 _ => DirectoryFileSort.Name
             };
 
-            var result = await _directoryFileBrowser.GetFilesAsync(
-                requestedPath, sortBy, IsFileSortDescending,
-                CurrentFilePage, FilesPerPage, cancellationToken);
+            IsSearchingFiles = IsFileSearchActive;
+            DirectoryFilePage result;
+            if (IsFileSearchActive)
+            {
+                var criteria = CreateFileSearchCriteria();
+                result = await _directoryFileSearcher.SearchFilesAsync(
+                    requestedPath, criteria, sortBy, IsFileSortDescending,
+                    CurrentFilePage, FilesPerPage, cancellationToken);
+            }
+            else
+            {
+                result = await _directoryFileBrowser.GetFilesAsync(
+                    requestedPath, sortBy, IsFileSortDescending,
+                    CurrentFilePage, FilesPerPage, cancellationToken);
+            }
 
             if (cancellationToken.IsCancellationRequested ||
                 !string.Equals(requestedPath, CurrentFolderPath, StringComparison.OrdinalIgnoreCase))
@@ -351,7 +393,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
             }
 
             FilePageStatus = result.TotalCount == 0
-                ? "No files in this folder"
+                ? (IsFileSearchActive ? "No matching files found" : "No files in this folder")
                 : $"{result.TotalCount:N0} files · Page {CurrentFilePage + 1:N0} of {FilePageCount:N0}";
         }
         catch (OperationCanceledException)
@@ -366,8 +408,82 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         finally
         {
             if (ReferenceEquals(_fileQueryCancellation, queryCancellation))
+            {
                 IsLoadingFiles = false;
+                IsSearchingFiles = false;
+            }
         }
+    }
+
+    [RelayCommand]
+    private async Task SearchFilesAsync()
+    {
+        try
+        {
+            _ = CreateFileSearchCriteria();
+            IsFileSearchActive = true;
+            CurrentFilePage = 0;
+            await LoadFilesAsync();
+        }
+        catch (ArgumentException exception)
+        {
+            FilePageStatus = exception.Message;
+        }
+    }
+
+    [RelayCommand]
+    private async Task ClearFileSearchAsync()
+    {
+        FileSearchName = string.Empty;
+        FileSearchExtension = string.Empty;
+        FileSearchMinSize = string.Empty;
+        FileSearchMaxSize = string.Empty;
+        FileSearchModifiedAfter = string.Empty;
+        FileSearchModifiedBefore = string.Empty;
+        IsRecursiveFileSearch = false;
+        IsFileSearchActive = false;
+        CurrentFilePage = 0;
+        await LoadFilesAsync();
+    }
+
+    [RelayCommand(CanExecute = nameof(IsSearchingFiles))]
+    private void CancelFileSearch() => _fileQueryCancellation?.Cancel();
+
+    private FileSearchCriteria CreateFileSearchCriteria()
+    {
+        static long? ParseSize(string value, string label)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return null;
+            if (!long.TryParse(value, System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out var size) || size < 0)
+                throw new ArgumentException($"{label} must be a non-negative number of bytes.");
+            return size;
+        }
+
+        static DateTime? ParseDate(string value, string label)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return null;
+            if (!DateTime.TryParse(value, System.Globalization.CultureInfo.CurrentCulture,
+                    System.Globalization.DateTimeStyles.AssumeLocal, out var date))
+                throw new ArgumentException($"{label} must be a valid date.");
+            return date.Date;
+        }
+
+        var min = ParseSize(FileSearchMinSize, "Minimum size");
+        var max = ParseSize(FileSearchMaxSize, "Maximum size");
+        if (min.HasValue && max.HasValue && min.Value > max.Value)
+            throw new ArgumentException("Minimum size cannot exceed maximum size.");
+
+        var after = ParseDate(FileSearchModifiedAfter, "Modified from");
+        var before = ParseDate(FileSearchModifiedBefore, "Modified to");
+        if (after.HasValue && before.HasValue && after.Value > before.Value)
+            throw new ArgumentException("Modified from date cannot be later than modified to date.");
+
+        return new FileSearchCriteria(
+            FileSearchName.Trim(), FileSearchExtension.Trim(), min, max, after, before,
+            IsRecursiveFileSearch);
     }
 
     [RelayCommand]

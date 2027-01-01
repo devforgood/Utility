@@ -98,6 +98,33 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Find files" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <TextBox Header="Name contains" PlaceholderText="e.g. report"
+                                         Text="{Binding FileSearchName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Grid.Column="1" Header="Extension" PlaceholderText="e.g. .pdf"
+                                         Text="{Binding FileSearchExtension, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <TextBox Header="Minimum size (bytes)" PlaceholderText="0"
+                                         Text="{Binding FileSearchMinSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Grid.Column="1" Header="Maximum size (bytes)" PlaceholderText="No limit"
+                                         Text="{Binding FileSearchMaxSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <TextBox Header="Modified from" PlaceholderText="e.g. 2026-01-01"
+                                         Text="{Binding FileSearchModifiedAfter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Grid.Column="1" Header="Modified to" PlaceholderText="e.g. 2026-12-31"
+                                         Text="{Binding FileSearchModifiedBefore, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                            <CheckBox Content="Include subfolders" IsChecked="{Binding IsRecursiveFileSearch, Mode=TwoWay}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="Search" Command="{Binding SearchFilesCommand}" />
+                                <Button Content="Clear filters" Command="{Binding ClearFileSearchCommand}" />
+                                <Button Content="Cancel search" Command="{Binding CancelFileSearchCommand}" />
+                            </StackPanel>
+                        </StackPanel>
                         <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
                             <StackPanel Spacing="3">
                                 <TextBlock Text="Files in this folder" Style="{ThemeResource SubtitleTextBlockStyle}" />
