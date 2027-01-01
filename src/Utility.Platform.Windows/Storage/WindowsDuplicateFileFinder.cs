@@ -91,12 +91,13 @@ public sealed class WindowsDuplicateFileFinder : IDuplicateFileFinder
             .Where(paths => paths.Count > 1)
             .SelectMany(paths => paths)
             .ToArray();
-        var hashGroups = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        var hashGroups = new Dictionary<(long SizeBytes, string Sha256), List<string>>();
         var hashed = 0;
 
-        foreach (var paths in filesBySize.Values.Where(paths => paths.Count > 1))
+        foreach (var sizeGroup in filesBySize.Where(pair => pair.Value.Count > 1))
         {
-            foreach (var path in paths)
+            var expectedSize = sizeGroup.Key;
+            foreach (var path in sizeGroup.Value)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 try
@@ -106,17 +107,27 @@ public sealed class WindowsDuplicateFileFinder : IDuplicateFileFinder
                         FileShare.Read,
                         bufferSize: 1024 * 128,
                         options: FileOptions.Asynchronous | FileOptions.SequentialScan);
+
+                    // The file may have changed or been replaced after enumeration.
+                    // Never publish a hash under a stale size bucket.
+                    if (stream.Length != expectedSize)
+                        throw new IOException("File size changed during duplicate scan.");
+
                     var hash = Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken));
-                    if (!hashGroups.TryGetValue(hash, out var matchingPaths))
-                        hashGroups[hash] = matchingPaths = [];
+                    if (stream.Length != expectedSize)
+                        throw new IOException("File size changed while hashing.");
+
+                    var key = (expectedSize, hash);
+                    if (!hashGroups.TryGetValue(key, out var matchingPaths))
+                        hashGroups[key] = matchingPaths = [];
                     matchingPaths.Add(path);
+                    hashed++;
                 }
                 catch (Exception exception) when (IsRecoverable(exception))
                 {
                     errors++;
                 }
 
-                hashed++;
                 progress?.Report(new DuplicateScanProgress(
                     discovered, candidates.Length, hashed, errors, path));
             }
@@ -124,12 +135,8 @@ public sealed class WindowsDuplicateFileFinder : IDuplicateFileFinder
 
         var groups = hashGroups
             .Where(pair => pair.Value.Count > 1)
-            .Select(pair =>
-            {
-                var firstInfo = new FileInfo(pair.Value[0]);
-                return new DuplicateFileGroup(pair.Key, firstInfo.Exists ? firstInfo.Length : 0,
-                    pair.Value.OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray());
-            })
+            .Select(pair => new DuplicateFileGroup(pair.Key.Sha256, pair.Key.SizeBytes,
+                pair.Value.OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray()))
             .OrderByDescending(group => group.ReclaimableBytes)
             .ToArray();
 
