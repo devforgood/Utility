@@ -1,0 +1,56 @@
+<Page
+    x:Class="Utility.Modules.DiskAnalyzer.Views.DiskAnalyzerPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:Utility.Core.Models">
+
+    <Grid Padding="32" RowSpacing="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Spacing="8">
+            <TextBlock Text="Disk Analyzer"
+                       Style="{ThemeResource TitleTextBlockStyle}" />
+            <TextBlock Text="Review the storage devices available on this PC."
+                       Style="{ThemeResource BodyTextBlockStyle}"
+                       Opacity="0.72" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Spacing="16">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="{Binding StatusMessage}"
+                           VerticalAlignment="Center"
+                           Opacity="0.72" />
+                <Button Grid.Column="1"
+                        Content="Refresh"
+                        Command="{Binding LoadDrivesCommand}" />
+            </Grid>
+
+            <ListView ItemsSource="{Binding Drives}" SelectionMode="None">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="core:DriveSnapshot">
+                        <Border Padding="16"
+                                Margin="0,0,0,8"
+                                CornerRadius="8"
+                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                                <TextBlock Text="{x:Bind Name}"
+                                           Style="{ThemeResource SubtitleTextBlockStyle}" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{x:Bind Format}"
+                                           Opacity="0.72"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="1"
+                                           Grid.ColumnSpan="2"
+                                           Text="{x:Bind RootPath}"
+                                           Opacity="0.72" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </StackPanel>
+    </Grid>
+</Page>
