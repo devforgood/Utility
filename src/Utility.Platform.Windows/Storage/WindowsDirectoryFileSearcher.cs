@@ -32,6 +32,8 @@ public sealed class WindowsDirectoryFileSearcher : IDirectoryFileSearcher
             var comparer = new FileEntryComparer(sortBy, descending);
             var matches = new SortedSet<DirectoryFileEntry>(comparer);
             var totalMatches = 0;
+            var skippedFiles = 0;
+            var skippedDirectories = 0;
             var pending = new Stack<string>();
             pending.Push(fullRoot);
 
@@ -61,11 +63,11 @@ public sealed class WindowsDirectoryFileSearcher : IDirectoryFileSearcher
                             if (matches.Count > retainedLimit)
                                 matches.Remove(matches.Max!);
                         }
-                        catch (FileNotFoundException) { }
-                        catch (DirectoryNotFoundException) { }
-                        catch (UnauthorizedAccessException) { }
-                        catch (SecurityException) { }
-                        catch (IOException) { }
+                        catch (FileNotFoundException) { skippedFiles++; }
+                        catch (DirectoryNotFoundException) { skippedFiles++; }
+                        catch (UnauthorizedAccessException) { skippedFiles++; }
+                        catch (SecurityException) { skippedFiles++; }
+                        catch (IOException) { skippedFiles++; }
                     }
 
                     if (!criteria.IncludeSubdirectories)
@@ -80,19 +82,21 @@ public sealed class WindowsDirectoryFileSearcher : IDirectoryFileSearcher
                             if ((attributes & FileAttributes.ReparsePoint) == 0)
                                 pending.Push(path);
                         }
-                        catch (DirectoryNotFoundException) { }
-                        catch (UnauthorizedAccessException) { }
-                        catch (IOException) { }
+                        catch (DirectoryNotFoundException) { skippedDirectories++; }
+                        catch (UnauthorizedAccessException) { skippedDirectories++; }
+                        catch (SecurityException) { skippedDirectories++; }
+                        catch (IOException) { skippedDirectories++; }
                     }
                 }
-                catch (DirectoryNotFoundException) { }
-                catch (UnauthorizedAccessException) { }
-                catch (SecurityException) { }
-                catch (IOException) { }
+                catch (DirectoryNotFoundException) { skippedDirectories++; }
+                catch (UnauthorizedAccessException) { skippedDirectories++; }
+                catch (SecurityException) { skippedDirectories++; }
+                catch (IOException) { skippedDirectories++; }
             }
 
             var items = matches.Skip(pageOffset).Take(pageSize).ToArray();
-            return new DirectoryFilePage(items, pageIndex, pageSize, totalMatches);
+            return new DirectoryFilePage(
+                items, pageIndex, pageSize, totalMatches, skippedFiles, skippedDirectories);
         }, cancellationToken);
     }
 

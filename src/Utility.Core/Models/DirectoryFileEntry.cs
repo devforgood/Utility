@@ -18,7 +18,9 @@ public sealed record DirectoryFilePage(
     IReadOnlyList<DirectoryFileEntry> Items,
     int PageIndex,
     int PageSize,
-    int TotalCount)
+    int TotalCount,
+    int SkippedFileCount = 0,
+    int SkippedDirectoryCount = 0)
 {
     public int PageCount => TotalCount == 0
         ? 0

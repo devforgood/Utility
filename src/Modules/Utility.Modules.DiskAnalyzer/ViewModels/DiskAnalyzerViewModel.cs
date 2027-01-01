@@ -392,9 +392,19 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
                 return;
             }
 
-            FilePageStatus = result.TotalCount == 0
+            var pageSummary = result.TotalCount == 0
                 ? (IsFileSearchActive ? "No matching files found" : "No files in this folder")
                 : $"{result.TotalCount:N0} files · Page {CurrentFilePage + 1:N0} of {FilePageCount:N0}";
+
+            var skippedSummary = new List<string>(2);
+            if (result.SkippedFileCount > 0)
+                skippedSummary.Add($"{result.SkippedFileCount:N0} file(s)");
+            if (result.SkippedDirectoryCount > 0)
+                skippedSummary.Add($"{result.SkippedDirectoryCount:N0} folder(s)");
+
+            FilePageStatus = skippedSummary.Count == 0
+                ? pageSummary
+                : $"{pageSummary} · Skipped: {string.Join(", ", skippedSummary)} (access or I/O errors)";
         }
         catch (OperationCanceledException)
         {

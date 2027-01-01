@@ -21,6 +21,8 @@ public sealed class WindowsDirectoryFileSearcherTests
 
         Assert.Equal(1, result.TotalCount);
         Assert.Equal("root.txt", Assert.Single(result.Items).Name);
+        Assert.Equal(0, result.SkippedFileCount);
+        Assert.Equal(0, result.SkippedDirectoryCount);
     }
 
     [Fact]
