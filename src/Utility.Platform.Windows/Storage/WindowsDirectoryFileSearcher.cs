@@ -1,3 +1,4 @@
+using System.Security;
 using Utility.Core.Models;
 using Utility.Core.Storage;
 
@@ -63,6 +64,7 @@ public sealed class WindowsDirectoryFileSearcher : IDirectoryFileSearcher
                         catch (FileNotFoundException) { }
                         catch (DirectoryNotFoundException) { }
                         catch (UnauthorizedAccessException) { }
+                        catch (SecurityException) { }
                         catch (IOException) { }
                     }
 
@@ -85,6 +87,7 @@ public sealed class WindowsDirectoryFileSearcher : IDirectoryFileSearcher
                 }
                 catch (DirectoryNotFoundException) { }
                 catch (UnauthorizedAccessException) { }
+                catch (SecurityException) { }
                 catch (IOException) { }
             }
 
@@ -121,7 +124,7 @@ public sealed class WindowsDirectoryFileSearcher : IDirectoryFileSearcher
             comparison = StringComparer.OrdinalIgnoreCase.Compare(left.Name, right.Name);
             return comparison != 0
                 ? comparison
-                : StringComparer.OrdinalIgnoreCase.Compare(left.Path, right.Path);
+                : StringComparer.Ordinal.Compare(left.Path, right.Path);
         }
     }
 }
