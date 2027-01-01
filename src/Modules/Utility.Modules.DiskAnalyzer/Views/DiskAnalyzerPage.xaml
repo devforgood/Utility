@@ -4,53 +4,76 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:core="using:Utility.Core.Models">
 
-    <Grid Padding="32" RowSpacing="24">
+    <Grid Padding="32" RowSpacing="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <StackPanel Spacing="8">
-            <TextBlock Text="Disk Analyzer"
-                       Style="{ThemeResource TitleTextBlockStyle}" />
-            <TextBlock Text="Review the storage devices available on this PC."
-                       Style="{ThemeResource BodyTextBlockStyle}"
-                       Opacity="0.72" />
+            <TextBlock Text="Disk Analyzer" Style="{ThemeResource TitleTextBlockStyle}" />
+            <TextBlock Text="Select a drive to analyze its directory and file usage."
+                       Style="{ThemeResource BodyTextBlockStyle}" Opacity="0.72" />
         </StackPanel>
 
-        <StackPanel Grid.Row="1" Spacing="16">
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="{Binding StatusMessage}"
-                           VerticalAlignment="Center"
-                           Opacity="0.72" />
-                <Button Grid.Column="1"
-                        Content="Refresh"
-                        Command="{Binding LoadDrivesCommand}" />
+        <Grid Grid.Row="1" RowSpacing="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Opacity="0.72" />
+                    <Button Grid.Column="1" Content="Refresh drives"
+                            Command="{Binding LoadDrivesCommand}" />
+                    <Button Grid.Column="2" Content="Scan selected drive"
+                            Command="{Binding ScanCommand}" />
+                </Grid>
+                <TextBlock Text="{Binding ProgressMessage}" Opacity="0.72" />
+                <Button Content="Cancel scan" HorizontalAlignment="Left"
+                        Command="{Binding CancelScanCommand}" />
+            </StackPanel>
+
+            <Grid Grid.Row="1" ColumnDefinitions="320,*" ColumnSpacing="16">
+                <ListView ItemsSource="{Binding Drives}" SelectedItem="{Binding SelectedDrive, Mode=TwoWay}"
+                          SelectionMode="Single">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="core:DriveSnapshot">
+                            <Border Padding="12" Margin="0,0,0,6" CornerRadius="8"
+                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{x:Bind Name}" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                                    <TextBlock Text="{x:Bind RootPath}" Opacity="0.72" />
+                                    <TextBlock Text="{x:Bind Format}" Opacity="0.72" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+
+                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Scan results" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <TextBlock Text="{Binding ScanResult.FilesScanned, StringFormat='Files: {0:N0}'}" />
+                        <TextBlock Text="{Binding ScanResult.DirectoriesScanned, StringFormat='Folders: {0:N0}'}" />
+                        <TextBlock Text="{Binding ScanResult.TotalBytes, StringFormat='Total bytes: {0:N0}'}" />
+                        <TextBlock Text="{Binding ScanResult.ErrorCount, StringFormat='Access / I/O errors: {0:N0}'}" />
+                        <TextBlock Text="File types" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <ItemsControl ItemsSource="{Binding ScanResult.FileTypes}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnDefinitions="*,Auto" Padding="4">
+                                        <TextBlock Text="{Binding Extension}" />
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding TotalBytes, StringFormat='{0:N0} bytes'}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
             </Grid>
-
-            <ListView ItemsSource="{Binding Drives}" SelectionMode="None">
-                <ListView.ItemTemplate>
-                    <DataTemplate x:DataType="core:DriveSnapshot">
-                        <Border Padding="16"
-                                Margin="0,0,0,8"
-                                CornerRadius="8"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-                                <TextBlock Text="{x:Bind Name}"
-                                           Style="{ThemeResource SubtitleTextBlockStyle}" />
-                                <TextBlock Grid.Column="1"
-                                           Text="{x:Bind Format}"
-                                           Opacity="0.72"
-                                           VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="1"
-                                           Grid.ColumnSpan="2"
-                                           Text="{x:Bind RootPath}"
-                                           Opacity="0.72" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ListView.ItemTemplate>
-            </ListView>
-        </StackPanel>
+        </Grid>
     </Grid>
 </Page>
