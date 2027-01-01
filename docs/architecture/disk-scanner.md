@@ -37,7 +37,7 @@ it never performs permanent deletion through this feature.
 ## Error policy
 
 Recoverable I/O, access, and security exceptions are recorded per path and scanning continues.
-The result stores at most 1,000 issue details while preserving the total error count.
+The result stores at most 1,000 issue details while preserving the total error count. The Disk Analyzer presents the retained path and exception message details below the scan summary; the summary count remains the authoritative total when more than 1,000 issues occur.
 Cancellation is checked between directory entries and before each directory. The selected
 root must be a readable, non-reparse directory; failures validating the root abort the scan.
 
