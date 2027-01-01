@@ -7,14 +7,22 @@ It does not follow reparse points (including directory symbolic links), preventi
 and avoiding accidental traversal into mounted or linked trees.
 
 For each regular file it reads metadata length and aggregates count and bytes by extension.
-It does not open file contents. This keeps the first scan pass fast and avoids unnecessary
-disk I/O.
+It also records direct file usage for each directory, then folds child totals into parents
+from deepest to shallowest. This produces a complete directory hierarchy with direct and
+recursive byte totals without rescanning the tree.
 
 ## Error policy
 
 Recoverable I/O, access, and security exceptions are recorded per path and scanning continues.
 The result stores at most 1,000 issue details while preserving the total error count.
 Cancellation is checked between directory entries and before each directory.
+
+## Folder usage map
+
+The first treemap view shows up to 40 immediate child directories of the scanned root.
+Tile area is proportional to each directory's recursive total bytes. Empty directories and
+directories with zero-byte content are omitted from the map but remain in the directory
+result. Selecting a folder for drill-down is a follow-up feature.
 
 ## Known limitations
 

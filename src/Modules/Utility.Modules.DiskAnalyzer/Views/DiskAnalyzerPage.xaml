@@ -2,7 +2,8 @@
     x:Class="Utility.Modules.DiskAnalyzer.Views.DiskAnalyzerPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:core="using:Utility.Core.Models">
+    xmlns:core="using:Utility.Core.Models"
+    xmlns:local="using:Utility.Modules.DiskAnalyzer.Views">
 
     <Grid Padding="32" RowSpacing="20">
         <Grid.RowDefinitions>
@@ -35,7 +36,7 @@
                         Command="{Binding CancelScanCommand}" />
             </StackPanel>
 
-            <Grid Grid.Row="1" ColumnDefinitions="320,*" ColumnSpacing="16">
+            <Grid Grid.Row="1" ColumnDefinitions="300,*" ColumnSpacing="16">
                 <ListView ItemsSource="{Binding Drives}" SelectedItem="{Binding SelectedDrive, Mode=TwoWay}"
                           SelectionMode="Single">
                     <ListView.ItemTemplate>
@@ -53,20 +54,67 @@
                 </ListView>
 
                 <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="12">
-                        <TextBlock Text="Scan results" Style="{ThemeResource SubtitleTextBlockStyle}" />
-                        <TextBlock Text="{Binding ScanResult.FilesScanned, StringFormat='Files: {0:N0}'}" />
-                        <TextBlock Text="{Binding ScanResult.DirectoriesScanned, StringFormat='Folders: {0:N0}'}" />
-                        <TextBlock Text="{Binding ScanResult.TotalBytes, StringFormat='Total bytes: {0:N0}'}" />
-                        <TextBlock Text="{Binding ScanResult.ErrorCount, StringFormat='Access / I/O errors: {0:N0}'}" />
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="Scan summary" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+                            <Border Padding="12" CornerRadius="8"
+                                    Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
+                                <StackPanel>
+                                    <TextBlock Text="Files" Opacity="0.7" />
+                                    <TextBlock Text="{Binding ScanResult.FilesScanned}" Style="{ThemeResource TitleTextBlockStyle}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Padding="12" CornerRadius="8"
+                                    Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
+                                <StackPanel>
+                                    <TextBlock Text="Folders" Opacity="0.7" />
+                                    <TextBlock Text="{Binding ScanResult.DirectoriesScanned}" Style="{ThemeResource TitleTextBlockStyle}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Padding="12" CornerRadius="8"
+                                    Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
+                                <StackPanel>
+                                    <TextBlock Text="Total size" Opacity="0.7" />
+                                    <TextBlock Text="{Binding ScanResult.TotalBytes}" Style="{ThemeResource TitleTextBlockStyle}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="3" Padding="12" CornerRadius="8"
+                                    Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
+                                <StackPanel>
+                                    <TextBlock Text="Errors" Opacity="0.7" />
+                                    <TextBlock Text="{Binding ScanResult.ErrorCount}" Style="{ThemeResource TitleTextBlockStyle}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Text="Folder usage map" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <TextBlock Text="Each tile represents a top-level folder. Tile area is proportional to its total size."
+                                   Opacity="0.7" />
+                        <local:FolderTreemap Height="300" Items="{Binding ScanResult.TopDirectories}" />
+
+                        <TextBlock Text="Largest folders" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <ItemsControl ItemsSource="{Binding ScanResult.TopDirectories}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="core:DirectoryUsageSummary">
+                                    <Grid ColumnDefinitions="*,Auto" Padding="5">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{x:Bind Name}" />
+                                            <TextBlock Text="{x:Bind Path}" FontSize="11" Opacity="0.65" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{x:Bind TotalBytes}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
                         <TextBlock Text="File types" Style="{ThemeResource SubtitleTextBlockStyle}" />
                         <ItemsControl ItemsSource="{Binding ScanResult.FileTypes}">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="*,Auto" Padding="4">
-                                        <TextBlock Text="{Binding Extension}" />
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{Binding TotalBytes, StringFormat='{0:N0} bytes'}" />
+                                <DataTemplate x:DataType="core:FileTypeSummary">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" Padding="4">
+                                        <TextBlock Text="{x:Bind Extension}" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind FileCount}" Margin="0,0,16,0" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind TotalBytes}" />
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
