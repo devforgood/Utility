@@ -49,7 +49,6 @@ content are omitted from the map but remain in the directory result.
   before the requested page can be sorted and returned.
 - File metadata is queried from the live filesystem and may differ from the completed scan snapshot.
 
-
 ## Duplicate file detection
 
 Duplicate discovery is a separate, cancellable pass over the selected scan root. It skips
@@ -64,7 +63,6 @@ to avoid unnecessarily locking files. Files that disappear, become inaccessible,
 be read are counted as recoverable errors. Duplicate detection does not delete or modify
 files. Reparse points are skipped, and hard links may still be represented as separate paths.
 
-
 ## File search
 
 The live file search supports case-insensitive filename substring and extension filters,
@@ -74,3 +72,9 @@ cancellation between entries, and skips reparse points to avoid cycles and unexp
 mount traversal. Results use the same sort and 100-entry paging controls as the current
 folder listing. Search filters are validated before execution; sizes are entered in bytes
 and dates use the current Windows locale's date parsing.
+
+Search does not retain every matching file. It counts all matches but keeps only the
+best `(pageIndex + 1) * pageSize` entries according to the requested sort order, then
+returns the requested page. This bounds retained result memory for the common first-page
+search while preserving the total match count and deterministic ordering. Requesting a
+deep page increases the retention bound proportionally to that page index.
