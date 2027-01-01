@@ -111,8 +111,15 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
     public bool IsFileSortDescending
     {
         get => _isFileSortDescending;
-        private set => SetProperty(ref _isFileSortDescending, value);
+        private set
+        {
+            if (SetProperty(ref _isFileSortDescending, value))
+                OnPropertyChanged(nameof(FileSortDirectionLabel));
+        }
     }
+
+    public string FileSortDirectionLabel =>
+        IsFileSortDescending ? "Descending" : "Ascending";
 
     public int SelectedFileSortIndex
     {
@@ -134,7 +141,11 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         private set
         {
             if (SetProperty(ref _currentFilePage, value))
+            {
                 OnPropertyChanged(nameof(FilePageStatus));
+                PreviousFilePageCommand.NotifyCanExecuteChanged();
+                NextFilePageCommand.NotifyCanExecuteChanged();
+            }
         }
     }
 
@@ -144,7 +155,10 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         private set
         {
             if (SetProperty(ref _filePageCount, value))
+            {
                 OnPropertyChanged(nameof(FilePageStatus));
+                NextFilePageCommand.NotifyCanExecuteChanged();
+            }
         }
     }
 
@@ -266,8 +280,9 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
 
         _fileQueryCancellation?.Cancel();
         _fileQueryCancellation?.Dispose();
-        _fileQueryCancellation = new CancellationTokenSource();
-        var cancellationToken = _fileQueryCancellation.Token;
+        var queryCancellation = new CancellationTokenSource();
+        _fileQueryCancellation = queryCancellation;
+        var cancellationToken = queryCancellation.Token;
         var requestedPath = CurrentFolderPath;
         IsLoadingFiles = true;
         FilePageStatus = "Loading files...";
@@ -319,7 +334,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         }
         finally
         {
-            if (ReferenceEquals(_fileQueryCancellation?.Token, cancellationToken))
+            if (ReferenceEquals(_fileQueryCancellation, queryCancellation))
                 IsLoadingFiles = false;
         }
     }

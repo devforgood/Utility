@@ -110,6 +110,7 @@
                                 <ComboBoxItem Content="Modified" />
                             </ComboBox>
                             <Button Grid.Column="2" Content="Ascending / Descending"
+                                    Content="{Binding FileSortDirectionLabel}"
                                     Command="{Binding ToggleFileSortDirectionCommand}" />
                             <Button Grid.Column="3" Content="Refresh" Command="{Binding LoadFilesCommand}" />
                         </Grid>
@@ -121,13 +122,15 @@
                         <ItemsControl ItemsSource="{Binding CurrentFiles}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="core:DirectoryFileEntry">
-                                    <Grid ColumnDefinitions="*,Auto,Auto" Padding="5">
+                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" Padding="5">
                                         <StackPanel Spacing="2">
                                             <TextBlock Text="{x:Bind Name}" />
                                             <TextBlock Text="{x:Bind Extension}" FontSize="11" Opacity="0.65" />
                                         </StackPanel>
                                         <TextBlock Grid.Column="1" Text="{x:Bind SizeBytes}" VerticalAlignment="Center" Margin="0,0,20,0" />
-                                        <TextBlock Grid.Column="2" Text="{x:Bind LastModified}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind LastModified}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                        <Button Grid.Column="3" Content="Show in Explorer"
+                                                Tag="{x:Bind Path}" Click="OnShowInExplorerClick" />
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
