@@ -13,10 +13,10 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
     public ObservableCollection<DriveSnapshot> Drives { get; } = [];
 
     [ObservableProperty]
-    private bool isLoading;
+    public partial bool IsLoading { get; set; }
 
     [ObservableProperty]
-    private string statusMessage = "Ready";
+    public partial string StatusMessage { get; set; } = "Ready";
 
     public DiskAnalyzerViewModel(IDriveCatalog driveCatalog)
     {
