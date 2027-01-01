@@ -48,3 +48,18 @@ content are omitted from the map but remain in the directory result.
 - A folder with a very large number of direct files requires enumerating that folder's metadata
   before the requested page can be sorted and returned.
 - File metadata is queried from the live filesystem and may differ from the completed scan snapshot.
+
+
+## Duplicate file detection
+
+Duplicate discovery is a separate, cancellable pass over the selected scan root. It skips
+reparse points, first groups files by logical length, and computes SHA-256 only for sizes
+represented by at least two files. Files are considered duplicates only when their SHA-256
+content hashes match. Results are ordered by reclaimable bytes; one copy in each group is
+excluded from the reclaimable-space estimate. The estimate uses logical file lengths and
+does not guarantee the same amount of physical disk space will be returned.
+
+Hashing opens files for asynchronous sequential reads and allows concurrent readers/deletion
+to avoid unnecessarily locking files. Files that disappear, become inaccessible, or cannot
+be read are counted as recoverable errors. Duplicate detection does not delete or modify
+files. Reparse points are skipped, and hard links may still be represented as separate paths.
