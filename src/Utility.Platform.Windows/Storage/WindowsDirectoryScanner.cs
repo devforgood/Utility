@@ -102,10 +102,12 @@ public sealed class WindowsDirectoryScanner : IDirectoryScanner
         }
 
         // Child totals are folded into their parents from deepest to shallowest.
+        foreach (var node in directoryNodes.Values)
+            node.TotalBytes = node.DirectBytes;
+
         foreach (var node in directoryNodes.Values
                      .OrderByDescending(node => GetDepth(node.Path, fullRootPath)))
         {
-            node.TotalBytes = node.DirectBytes;
             if (node.ParentPath is not null &&
                 directoryNodes.TryGetValue(node.ParentPath, out var parent))
             {
