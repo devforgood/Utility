@@ -22,6 +22,7 @@ public sealed class WindowsDuplicateFileFinder : IDuplicateFileFinder
         var pending = new Stack<string>();
         pending.Push(fullRoot);
         var discovered = 0;
+        var potentialCandidates = 0;
         var errors = 0;
 
         while (pending.Count > 0)
@@ -61,6 +62,10 @@ public sealed class WindowsDuplicateFileFinder : IDuplicateFileFinder
                         var size = info.Length;
                         if (!filesBySize.TryGetValue(size, out var paths))
                             filesBySize[size] = paths = [];
+                        if (paths.Count == 1)
+                            potentialCandidates += 2;
+                        else if (paths.Count > 1)
+                            potentialCandidates++;
                         paths.Add(info.FullName);
                     }
                     catch (Exception exception) when (IsRecoverable(exception))
@@ -76,7 +81,7 @@ public sealed class WindowsDuplicateFileFinder : IDuplicateFileFinder
 
             progress?.Report(new DuplicateScanProgress(
                 discovered,
-                filesBySize.Values.Sum(paths => paths.Count),
+                potentialCandidates,
                 0,
                 errors,
                 directoryPath));
@@ -98,7 +103,7 @@ public sealed class WindowsDuplicateFileFinder : IDuplicateFileFinder
                 {
                     await using var stream = new FileStream(
                         path, FileMode.Open, FileAccess.Read,
-                        FileShare.ReadWrite | FileShare.Delete,
+                        FileShare.Read,
                         bufferSize: 1024 * 128,
                         options: FileOptions.Asynchronous | FileOptions.SequentialScan);
                     var hash = Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken));
