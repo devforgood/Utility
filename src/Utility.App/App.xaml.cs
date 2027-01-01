@@ -25,6 +25,7 @@ public partial class App : Application
         services.AddSingleton<IDirectoryScanner, WindowsDirectoryScanner>();
         services.AddSingleton<IDirectoryFileBrowser, WindowsDirectoryFileBrowser>();
         services.AddSingleton<IFileExplorer, WindowsFileExplorer>();
+        services.AddSingleton<IFileOperations, WindowsFileOperations>();
 
         IUtilityModule[] modules =
         [

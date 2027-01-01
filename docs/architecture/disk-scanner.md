@@ -21,6 +21,9 @@ uses the live filesystem, so changes made after the scan can appear in the file 
 though the scan summary remains a snapshot.
 
 The file Top 100 list can open Windows Explorer with the selected file highlighted.
+Current-folder file actions include viewing metadata and moving a file to the Windows
+Recycle Bin. The application asks for confirmation before requesting the recycle operation;
+it never performs permanent deletion through this feature.
 
 ## Error policy
 
@@ -44,3 +47,4 @@ content are omitted from the map but remain in the directory result.
 - Folder file listing queries direct children only; it does not recurse into subfolders.
 - A folder with a very large number of direct files requires enumerating that folder's metadata
   before the requested page can be sorted and returned.
+- File metadata is queried from the live filesystem and may differ from the completed scan snapshot.

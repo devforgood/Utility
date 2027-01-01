@@ -13,6 +13,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
     private readonly IDirectoryScanner _directoryScanner;
     private readonly IDirectoryFileBrowser _directoryFileBrowser;
     private readonly IFileExplorer _fileExplorer;
+    private readonly IFileOperations _fileOperations;
     private bool _isLoading;
     private bool _isLoadingFiles;
     private bool _isScanning;
@@ -194,12 +195,14 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         IDriveCatalog driveCatalog,
         IDirectoryScanner directoryScanner,
         IDirectoryFileBrowser directoryFileBrowser,
-        IFileExplorer fileExplorer)
+        IFileExplorer fileExplorer,
+        IFileOperations fileOperations)
     {
         _driveCatalog = driveCatalog;
         _directoryScanner = directoryScanner;
         _directoryFileBrowser = directoryFileBrowser;
         _fileExplorer = fileExplorer;
+        _fileOperations = fileOperations;
     }
 
     [RelayCommand]
@@ -404,6 +407,35 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
             CurrentFolderPath = ScanResult.RootPath;
             CurrentFilePage = 0;
             LoadFilesCommand.Execute(null);
+        }
+    }
+
+    public FilePropertiesSummary GetFileProperties(string path) =>
+        _fileOperations.GetProperties(path);
+
+    [RelayCommand]
+    private void DeleteFile(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return;
+
+        try
+        {
+            _fileOperations.MoveToRecycleBin(path);
+            var existing = CurrentFiles.FirstOrDefault(file =>
+                string.Equals(file.Path, path, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null)
+                CurrentFiles.Remove(existing);
+
+            FileTotalCount = Math.Max(0, FileTotalCount - 1);
+            FilePageStatus = $"Moved to Recycle Bin: {Path.GetFileName(path)}";
+            StatusMessage = "File moved to the Windows Recycle Bin.";
+            LoadFilesCommand.Execute(null);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
+                                          System.Security.SecurityException or InvalidOperationException)
+        {
+            StatusMessage = $"Unable to move file to Recycle Bin: {exception.Message}";
         }
     }
 

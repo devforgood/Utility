@@ -31,6 +31,69 @@ public sealed partial class DiskAnalyzerPage : Page
             viewModel.OpenFileLocationCommand.Execute(path);
     }
 
+    private async void OnDeleteFileClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string path } ||
+            DataContext is not DiskAnalyzerViewModel viewModel)
+            return;
+
+        var fileName = System.IO.Path.GetFileName(path);
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "Move file to Recycle Bin?",
+            Content = $"'{fileName}' will be moved to the Windows Recycle Bin. You can restore it later from there.",
+            PrimaryButtonText = "Move to Recycle Bin",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close
+        };
+
+        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+            viewModel.DeleteFileCommand.Execute(path);
+    }
+
+    private async void OnShowFilePropertiesClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string path } ||
+            DataContext is not DiskAnalyzerViewModel viewModel)
+            return;
+
+        try
+        {
+            var properties = viewModel.GetFileProperties(path);
+            var content = new StackPanel { Spacing = 8 };
+            content.Children.Add(new TextBlock { Text = $"Name: {properties.Name}", TextWrapping = TextWrapping.Wrap });
+            content.Children.Add(new TextBlock { Text = $"Location: {System.IO.Path.GetDirectoryName(properties.FullPath)}", TextWrapping = TextWrapping.Wrap });
+            content.Children.Add(new TextBlock { Text = $"Type: {(string.IsNullOrEmpty(properties.Extension) ? "File" : properties.Extension)}" });
+            content.Children.Add(new TextBlock { Text = $"Size: {properties.SizeBytes:N0} bytes" });
+            content.Children.Add(new TextBlock { Text = $"Created: {properties.Created:G}" });
+            content.Children.Add(new TextBlock { Text = $"Modified: {properties.LastModified:G}" });
+            content.Children.Add(new TextBlock { Text = $"Accessed: {properties.LastAccessed:G}" });
+            content.Children.Add(new TextBlock { Text = $"Attributes: {properties.Attributes}" });
+
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "File properties",
+                Content = content,
+                CloseButtonText = "Close",
+                DefaultButton = ContentDialogButton.Close
+            };
+            await dialog.ShowAsync();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "Unable to read file properties",
+                Content = exception.Message,
+                CloseButtonText = "Close"
+            };
+            await dialog.ShowAsync();
+        }
+    }
+
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
