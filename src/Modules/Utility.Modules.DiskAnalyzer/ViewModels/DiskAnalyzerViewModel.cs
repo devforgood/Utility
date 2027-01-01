@@ -211,6 +211,12 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         set => SetProperty(ref _progressMessage, value);
     }
 
+    public string DuplicateProgressMessage
+    {
+        get => _duplicateProgressMessage;
+        private set => SetProperty(ref _duplicateProgressMessage, value);
+    }
+
     public DiskAnalyzerViewModel(
         IDriveCatalog driveCatalog,
         IDirectoryScanner directoryScanner,

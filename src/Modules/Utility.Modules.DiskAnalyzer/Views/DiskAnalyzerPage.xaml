@@ -79,8 +79,7 @@
                         </Grid>
                         <TextBlock Text="Folder usage map · Select a tile to open it"
                                    Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                        <local:FolderTreemap x:Name="FolderMap" Height="300"
-                                             Items="{Binding VisibleFolders}" />
+                        <Grid x:Name="FolderMapHost" Height="300" />
 
                         <TextBlock Text="Subfolders" Style="{ThemeResource SubtitleTextBlockStyle}" />
                         <ItemsControl ItemsSource="{Binding VisibleFolders}">

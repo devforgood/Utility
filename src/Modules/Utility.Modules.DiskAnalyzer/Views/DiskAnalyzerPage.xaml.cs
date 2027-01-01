@@ -10,10 +10,17 @@ public sealed partial class DiskAnalyzerPage : Page
     public DiskAnalyzerPage()
     {
         InitializeComponent();
-        FolderMap.FolderInvoked += folder =>
+        var folderMap = new FolderTreemap { Height = 300 };
+        FolderMapHost.Children.Add(folderMap);
+        folderMap.FolderInvoked += folder =>
         {
             if (DataContext is DiskAnalyzerViewModel viewModel)
                 viewModel.NavigateToFolderCommand.Execute(folder.Path);
+        };
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is DiskAnalyzerViewModel viewModel)
+                folderMap.Items = viewModel.VisibleFolders;
         };
     }
 
@@ -101,6 +108,12 @@ public sealed partial class DiskAnalyzerPage : Page
         if (e.Parameter is DiskAnalyzerViewModel viewModel)
         {
             DataContext = viewModel;
+            folderMap.Items = viewModel.VisibleFolders;
+            viewModel.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(DiskAnalyzerViewModel.VisibleFolders))
+                    folderMap.Items = viewModel.VisibleFolders;
+            };
             viewModel.LoadDrivesCommand.Execute(null);
         }
     }
