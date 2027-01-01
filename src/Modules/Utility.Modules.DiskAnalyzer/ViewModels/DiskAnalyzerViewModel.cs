@@ -14,6 +14,10 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
     private readonly IDirectoryFileBrowser _directoryFileBrowser;
     private readonly IFileExplorer _fileExplorer;
     private readonly IFileOperations _fileOperations;
+    private readonly IDuplicateFileFinder _duplicateFileFinder;
+    private CancellationTokenSource? _duplicateScanCancellation;
+    private bool _isFindingDuplicates;
+    private string _duplicateProgressMessage = "Duplicate scan has not been run.";
     private bool _isLoading;
     private bool _isLoadingFiles;
     private bool _isScanning;
@@ -33,6 +37,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
 
     public ObservableCollection<DriveSnapshot> Drives { get; } = [];
     public ObservableCollection<DirectoryFileEntry> CurrentFiles { get; } = [];
+    public ObservableCollection<DuplicateFileGroup> DuplicateGroups { get; } = [];
 
     public IReadOnlyList<DirectoryUsageSummary> VisibleFolders =>
         ScanResult?.Directories
@@ -196,13 +201,13 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         IDirectoryScanner directoryScanner,
         IDirectoryFileBrowser directoryFileBrowser,
         IFileExplorer fileExplorer,
-        IFileOperations fileOperations)
+        IFileOperations fileOperations,\n        IDuplicateFileFinder duplicateFileFinder)
     {
         _driveCatalog = driveCatalog;
         _directoryScanner = directoryScanner;
         _directoryFileBrowser = directoryFileBrowser;
         _fileExplorer = fileExplorer;
-        _fileOperations = fileOperations;
+        _fileOperations = fileOperations;\n        _duplicateFileFinder = duplicateFileFinder;
     }
 
     [RelayCommand]
@@ -410,7 +415,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         }
     }
 
-    public FilePropertiesSummary GetFileProperties(string path) =>
+    [RelayCommand(CanExecute = nameof(CanStartDuplicateScan))]\n    private async Task FindDuplicatesAsync()\n    {\n        if (SelectedDrive is null || IsFindingDuplicates)\n            return;\n\n        _duplicateScanCancellation = new CancellationTokenSource();\n        var cancellationToken = _duplicateScanCancellation.Token;\n        IsFindingDuplicates = true;\n        DuplicateGroups.Clear();\n        DuplicateProgressMessage = "Preparing duplicate scan...";\n        StatusMessage = $"Finding duplicate files in {SelectedDrive.RootPath}";\n        var progress = new Progress<DuplicateScanProgress>(update =>\n        {\n            DuplicateProgressMessage = $"{update.FilesDiscovered:N0} files discovered · " +\n                $"{update.CandidateFiles:N0} candidates · {update.FilesHashed:N0} hashed · " +\n                $"{update.ErrorCount:N0} errors";\n        });\n\n        try\n        {\n            var result = await Task.Run(\n                () => _duplicateFileFinder.FindDuplicatesAsync(SelectedDrive.RootPath, progress, cancellationToken),\n                cancellationToken);\n            if (cancellationToken.IsCancellationRequested)\n                return;\n\n            foreach (var group in result.Groups)\n                DuplicateGroups.Add(group);\n            DuplicateProgressMessage = result.Groups.Count == 0\n                ? $"No duplicates found · {result.CandidateFileCount:N0} candidates checked · {result.ErrorCount:N0} errors"\n                : $"{result.DuplicateGroupCount:N0} groups · {result.DuplicateFileCount:N0} extra copies · " +\n                  $"{FormatBytes(result.ReclaimableBytes)} reclaimable · {result.ErrorCount:N0} errors · " +\n                  $"{result.Duration.TotalSeconds:N1}s";\n            StatusMessage = "Duplicate scan completed.";\n        }\n        catch (OperationCanceledException)\n        {\n            DuplicateProgressMessage = "Duplicate scan canceled.";\n            StatusMessage = "Duplicate scan canceled.";\n        }\n        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)\n        {\n            DuplicateProgressMessage = $"Duplicate scan failed: {exception.Message}";\n            StatusMessage = DuplicateProgressMessage;\n        }\n        finally\n        {\n            _duplicateScanCancellation?.Dispose();\n            _duplicateScanCancellation = null;\n            IsFindingDuplicates = false;\n        }\n    }\n\n    [RelayCommand(CanExecute = nameof(IsFindingDuplicates))]\n    private void CancelDuplicateScan() => _duplicateScanCancellation?.Cancel();\n\n    public FilePropertiesSummary GetFileProperties(string path) =>
         _fileOperations.GetProperties(path);
 
     [RelayCommand]
@@ -421,7 +426,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
 
         try
         {
-            _fileOperations.MoveToRecycleBin(path);
+            _fileOperations.MoveToRecycleBin(path);\n            RemoveDuplicatePath(path);
             var existing = CurrentFiles.FirstOrDefault(file =>
                 string.Equals(file.Path, path, StringComparison.OrdinalIgnoreCase));
             if (existing is not null)
@@ -456,7 +461,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(IsScanning))]
     private void CancelScan() => _scanCancellation?.Cancel();
 
-    private bool CanStartScan() => SelectedDrive is not null && !IsScanning;
+    private void RemoveDuplicatePath(string path)\n    {\n        var group = DuplicateGroups.FirstOrDefault(item => item.FilePaths.Contains(path, StringComparer.OrdinalIgnoreCase));\n        if (group is null)\n            return;\n\n        DuplicateGroups.Remove(group);\n        var remaining = group.FilePaths.Where(item =>\n            !string.Equals(item, path, StringComparison.OrdinalIgnoreCase)).ToArray();\n        if (remaining.Length > 1)\n            DuplicateGroups.Add(group with { FilePaths = remaining });\n        else if (remaining.Length == 1)\n            DuplicateProgressMessage = "One copy remains; no duplicate is left in this group.";\n    }\n\n    private bool CanStartScan() => SelectedDrive is not null && !IsScanning;\n    private bool CanStartDuplicateScan() => SelectedDrive is not null && !IsFindingDuplicates;
     private bool CanGoToPreviousFilePage() => CurrentFilePage > 0;
     private bool CanGoToNextFilePage() => CurrentFilePage + 1 < FilePageCount;
 
