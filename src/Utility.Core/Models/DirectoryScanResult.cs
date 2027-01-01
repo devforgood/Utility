@@ -13,7 +13,26 @@ public sealed record DirectoryUsageSummary(
     long FileCount,
     long SubdirectoryCount);
 
-public sealed record ScanIssue(string Path, string Message);
+public enum ScanIssueKind
+{
+    AccessDenied,
+    NotFound,
+    Security,
+    Io,
+    Other
+}
+
+public sealed record ScanIssue(string Path, string Message, ScanIssueKind Kind)
+{
+    public string Category => Kind switch
+    {
+        ScanIssueKind.AccessDenied => "Access denied",
+        ScanIssueKind.NotFound => "File or folder not found",
+        ScanIssueKind.Security => "Security",
+        ScanIssueKind.Io => "I/O error",
+        _ => "Other"
+    };
+}
 
 public sealed record DirectoryScanResult(
     string RootPath,

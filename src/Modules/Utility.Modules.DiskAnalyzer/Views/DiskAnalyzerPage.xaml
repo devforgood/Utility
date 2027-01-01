@@ -73,12 +73,23 @@
                             <TextBlock Text="Scan issues" Style="{ThemeResource SubtitleTextBlockStyle}" />
                             <TextBlock Text="Issue details are retained up to 1,000 entries. The error count above includes all recorded errors."
                                        FontSize="12" Opacity="0.72" TextWrapping="Wrap" />
-                            <ItemsControl ItemsSource="{Binding ScanResult.Issues}">
+                            <ComboBox Header="Filter issues" Width="240"
+                                      SelectedIndex="{Binding SelectedScanIssueFilterIndex, Mode=TwoWay}">
+                                <ComboBoxItem Content="All categories" />
+                                <ComboBoxItem Content="Access denied" />
+                                <ComboBoxItem Content="File or folder not found" />
+                                <ComboBoxItem Content="Security" />
+                                <ComboBoxItem Content="I/O error" />
+                                <ComboBoxItem Content="Other" />
+                            </ComboBox>
+                            <ItemsControl ItemsSource="{Binding VisibleScanIssues}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="core:ScanIssue">
                                         <Border Padding="8" Margin="0,0,0,4" CornerRadius="6"
                                                 Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
                                             <StackPanel Spacing="3">
+                                                <TextBlock Text="{x:Bind Category}" FontSize="12"
+                                                           FontWeight="SemiBold" Opacity="0.8" />
                                                 <TextBlock Text="{x:Bind Path}" TextWrapping="Wrap"
                                                            FontWeight="SemiBold" />
                                                 <TextBlock Text="{x:Bind Message}" TextWrapping="Wrap"

@@ -35,7 +35,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
     private int _selectedFileSortIndex = 0;
     private int _currentFilePage;
     private int _filePageCount;
-    private int _fileTotalCount;
+    private int _fileTotalCount;\n    private int _selectedScanIssueFilterIndex;
     private string _statusMessage = "Ready";
     private string _progressMessage = string.Empty;
     private string _filePageStatus = "No folder selected";
@@ -47,7 +47,17 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
 
     public ObservableCollection<DriveSnapshot> Drives { get; } = [];
     public ObservableCollection<DirectoryFileEntry> CurrentFiles { get; } = [];
-    public ObservableCollection<DuplicateFileGroup> DuplicateGroups { get; } = [];
+    public ObservableCollection<DuplicateFileGroup> DuplicateGroups { get; } = [];\n    public ObservableCollection<ScanIssue> VisibleScanIssues { get; } = [];
+
+    public int SelectedScanIssueFilterIndex
+    {
+        get => _selectedScanIssueFilterIndex;
+        set
+        {
+            if (SetProperty(ref _selectedScanIssueFilterIndex, value))
+                RefreshVisibleScanIssues();
+        }
+    }
 
     public string FileSearchName { get => _fileSearchName; set => SetProperty(ref _fileSearchName, value); }
     public string FileSearchExtension { get => _fileSearchExtension; set => SetProperty(ref _fileSearchExtension, value); }

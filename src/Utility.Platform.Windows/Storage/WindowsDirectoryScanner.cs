@@ -186,7 +186,7 @@ public sealed class WindowsDirectoryScanner : IDirectoryScanner
     {
         errorCount++;
         if (issues.Count < MaxStoredIssues)
-            issues.Add(new ScanIssue(path, exception.Message));
+            issues.Add(new ScanIssue(path, exception.Message, ClassifyIssue(exception)));
     }
 
     private sealed class DirectoryNode(string path, string? parentPath)

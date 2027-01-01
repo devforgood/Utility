@@ -14,6 +14,19 @@ public sealed class DirectoryScanResultTests
         Assert.Equal(1_024, summary.TotalBytes);
     }
 
+    [Theory]
+    [InlineData(ScanIssueKind.AccessDenied, "Access denied")]
+    [InlineData(ScanIssueKind.NotFound, "File or folder not found")]
+    [InlineData(ScanIssueKind.Security, "Security")]
+    [InlineData(ScanIssueKind.Io, "I/O error")]
+    [InlineData(ScanIssueKind.Other, "Other")]
+    public void ScanIssue_ExposesReadableCategory(ScanIssueKind kind, string expectedCategory)
+    {
+        var issue = new ScanIssue(@"C:\\Data\\blocked", "Access denied", kind);
+
+        Assert.Equal(expectedCategory, issue.Category);
+    }
+
     [Fact]
     public void ScanProgress_ReportsCounters()
     {
