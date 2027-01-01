@@ -1,6 +1,6 @@
 # Disk Analyzer scanner
 
-## Pipeline
+## Scan pipeline
 
 The scanner runs outside the UI thread and traverses directories with an explicit stack.
 It does not follow reparse points (including directory symbolic links), preventing cycles
@@ -11,11 +11,16 @@ It also records direct file usage for each directory, then folds child totals in
 from deepest to shallowest. The scanner maintains a bounded min-heap and retains only the
 100 largest files, avoiding an in-memory record for every file on large disks.
 
-## Navigation and explorer integration
+## Folder navigation and file listing
 
 The folder map and subfolder list navigate within the completed scan snapshot. The Up and
-Root controls move through the scanned hierarchy without additional disk I/O. The file
-Top 100 list can open Windows Explorer with the selected file highlighted.
+Root controls move through the scanned hierarchy without additional disk I/O. When a folder
+is selected, its direct files are queried on demand. File results are paged at 100 entries
+and can be sorted by name, size, or last-modified time in either direction. File listing
+uses the live filesystem, so changes made after the scan can appear in the file list even
+though the scan summary remains a snapshot.
+
+The file Top 100 list can open Windows Explorer with the selected file highlighted.
 
 ## Error policy
 
@@ -36,5 +41,6 @@ content are omitted from the map but remain in the directory result.
 - Reparse points are skipped rather than followed.
 - Progress is reported after each directory is processed, not as a percentage because
   the total directory count is unknown until traversal completes.
-- File lists are currently limited to the global largest 100 files; arbitrary per-folder
-  file listing and incremental rescans are future work.
+- Folder file listing queries direct children only; it does not recurse into subfolders.
+- A folder with a very large number of direct files requires enumerating that folder's metadata
+  before the requested page can be sorted and returned.

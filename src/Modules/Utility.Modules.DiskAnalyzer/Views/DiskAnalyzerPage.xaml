@@ -99,6 +99,46 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="Files in this folder" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                                <TextBlock Text="{Binding FilePageStatus}" FontSize="12" Opacity="0.72" />
+                            </StackPanel>
+                            <ComboBox Grid.Column="1" Width="150" SelectedIndex="{Binding SelectedFileSortIndex, Mode=TwoWay}">
+                                <ComboBoxItem Content="Name" />
+                                <ComboBoxItem Content="Size" />
+                                <ComboBoxItem Content="Modified" />
+                            </ComboBox>
+                            <Button Grid.Column="2" Content="Ascending / Descending"
+                                    Command="{Binding ToggleFileSortDirectionCommand}" />
+                            <Button Grid.Column="3" Content="Refresh" Command="{Binding LoadFilesCommand}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto,Auto" Padding="5">
+                            <TextBlock Text="Name" FontWeight="SemiBold" />
+                            <TextBlock Grid.Column="1" Text="Size" FontWeight="SemiBold" Margin="0,0,20,0" />
+                            <TextBlock Grid.Column="2" Text="Modified" FontWeight="SemiBold" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding CurrentFiles}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="core:DirectoryFileEntry">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" Padding="5">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{x:Bind Name}" />
+                                            <TextBlock Text="{x:Bind Extension}" FontSize="11" Opacity="0.65" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{x:Bind SizeBytes}" VerticalAlignment="Center" Margin="0,0,20,0" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind LastModified}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <Button Content="Previous" Command="{Binding PreviousFilePageCommand}" />
+                            <TextBlock Grid.Column="1" Text="{Binding FilePageStatus}" VerticalAlignment="Center"
+                                       HorizontalAlignment="Center" />
+                            <Button Grid.Column="2" Content="Next" Command="{Binding NextFilePageCommand}" />
+                        </Grid>
+
                         <TextBlock Text="Largest files · Top 100" Style="{ThemeResource SubtitleTextBlockStyle}" />
                         <ItemsControl ItemsSource="{Binding ScanResult.LargestFiles}">
                             <ItemsControl.ItemTemplate>

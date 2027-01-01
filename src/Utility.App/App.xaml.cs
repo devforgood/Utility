@@ -23,6 +23,7 @@ public partial class App : Application
         var services = new ServiceCollection();
         services.AddSingleton<IDriveCatalog, WindowsDriveCatalog>();
         services.AddSingleton<IDirectoryScanner, WindowsDirectoryScanner>();
+        services.AddSingleton<IDirectoryFileBrowser, WindowsDirectoryFileBrowser>();
         services.AddSingleton<IFileExplorer, WindowsFileExplorer>();
 
         IUtilityModule[] modules =

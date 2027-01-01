@@ -8,19 +8,31 @@ namespace Utility.Modules.DiskAnalyzer.ViewModels;
 
 public sealed partial class DiskAnalyzerViewModel : ObservableObject
 {
+    private const int FilesPerPage = 100;
     private readonly IDriveCatalog _driveCatalog;
     private readonly IDirectoryScanner _directoryScanner;
+    private readonly IDirectoryFileBrowser _directoryFileBrowser;
     private readonly IFileExplorer _fileExplorer;
     private bool _isLoading;
+    private bool _isLoadingFiles;
     private bool _isScanning;
+    private bool _isFileSortDescending = true;
+    private int _selectedFileSortIndex = 0;
+    private int _currentFilePage;
+    private int _filePageCount;
+    private int _fileTotalCount;
     private string _statusMessage = "Ready";
     private string _progressMessage = string.Empty;
+    private string _filePageStatus = "No folder selected";
     private string _currentFolderPath = string.Empty;
     private DriveSnapshot? _selectedDrive;
     private DirectoryScanResult? _scanResult;
     private CancellationTokenSource? _scanCancellation;
+    private CancellationTokenSource? _fileQueryCancellation;
 
     public ObservableCollection<DriveSnapshot> Drives { get; } = [];
+    public ObservableCollection<DirectoryFileEntry> CurrentFiles { get; } = [];
+
     public IReadOnlyList<DirectoryUsageSummary> VisibleFolders =>
         ScanResult?.Directories
             .Where(directory => string.Equals(
@@ -77,6 +89,12 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         set => SetProperty(ref _isLoading, value);
     }
 
+    public bool IsLoadingFiles
+    {
+        get => _isLoadingFiles;
+        private set => SetProperty(ref _isLoadingFiles, value);
+    }
+
     public bool IsScanning
     {
         get => _isScanning;
@@ -88,6 +106,62 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
                 CancelScanCommand.NotifyCanExecuteChanged();
             }
         }
+    }
+
+    public bool IsFileSortDescending
+    {
+        get => _isFileSortDescending;
+        private set => SetProperty(ref _isFileSortDescending, value);
+    }
+
+    public int SelectedFileSortIndex
+    {
+        get => _selectedFileSortIndex;
+        set
+        {
+            if (SetProperty(ref _selectedFileSortIndex, value) && ScanResult is not null)
+            {
+                _currentFilePage = 0;
+                OnPropertyChanged(nameof(CurrentFilePage));
+                LoadFilesCommand.Execute(null);
+            }
+        }
+    }
+
+    public int CurrentFilePage
+    {
+        get => _currentFilePage;
+        private set
+        {
+            if (SetProperty(ref _currentFilePage, value))
+                OnPropertyChanged(nameof(FilePageStatus));
+        }
+    }
+
+    public int FilePageCount
+    {
+        get => _filePageCount;
+        private set
+        {
+            if (SetProperty(ref _filePageCount, value))
+                OnPropertyChanged(nameof(FilePageStatus));
+        }
+    }
+
+    public int FileTotalCount
+    {
+        get => _fileTotalCount;
+        private set
+        {
+            if (SetProperty(ref _fileTotalCount, value))
+                OnPropertyChanged(nameof(FilePageStatus));
+        }
+    }
+
+    public string FilePageStatus
+    {
+        get => _filePageStatus;
+        private set => SetProperty(ref _filePageStatus, value);
     }
 
     public string StatusMessage
@@ -105,10 +179,12 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
     public DiskAnalyzerViewModel(
         IDriveCatalog driveCatalog,
         IDirectoryScanner directoryScanner,
+        IDirectoryFileBrowser directoryFileBrowser,
         IFileExplorer fileExplorer)
     {
         _driveCatalog = driveCatalog;
         _directoryScanner = directoryScanner;
+        _directoryFileBrowser = directoryFileBrowser;
         _fileExplorer = fileExplorer;
     }
 
@@ -148,6 +224,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         _scanCancellation = new CancellationTokenSource();
         IsScanning = true;
         ScanResult = null;
+        CurrentFiles.Clear();
         ProgressMessage = "Preparing scan...";
         StatusMessage = $"Scanning {SelectedDrive.RootPath}";
 
@@ -163,6 +240,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
             ScanResult = await _directoryScanner.ScanAsync(
                 SelectedDrive.RootPath, progress, _scanCancellation.Token);
             StatusMessage = $"Scan completed in {ScanResult.Duration.TotalSeconds:N1}s.";
+            await LoadFilesAsync();
         }
         catch (OperationCanceledException)
         {
@@ -180,6 +258,98 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         }
     }
 
+    [RelayCommand]
+    private async Task LoadFilesAsync()
+    {
+        if (ScanResult is null || string.IsNullOrWhiteSpace(CurrentFolderPath))
+            return;
+
+        _fileQueryCancellation?.Cancel();
+        _fileQueryCancellation?.Dispose();
+        _fileQueryCancellation = new CancellationTokenSource();
+        var cancellationToken = _fileQueryCancellation.Token;
+        var requestedPath = CurrentFolderPath;
+        IsLoadingFiles = true;
+        FilePageStatus = "Loading files...";
+
+        try
+        {
+            var sortBy = SelectedFileSortIndex switch
+            {
+                1 => DirectoryFileSort.Size,
+                2 => DirectoryFileSort.LastModified,
+                _ => DirectoryFileSort.Name
+            };
+
+            var result = await _directoryFileBrowser.GetFilesAsync(
+                requestedPath, sortBy, IsFileSortDescending,
+                CurrentFilePage, FilesPerPage, cancellationToken);
+
+            if (cancellationToken.IsCancellationRequested ||
+                !string.Equals(requestedPath, CurrentFolderPath, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            CurrentFiles.Clear();
+            foreach (var file in result.Items)
+                CurrentFiles.Add(file);
+
+            FileTotalCount = result.TotalCount;
+            FilePageCount = result.PageCount;
+            if (FilePageCount == 0)
+                CurrentFilePage = 0;
+            else if (CurrentFilePage >= FilePageCount)
+            {
+                CurrentFilePage = FilePageCount - 1;
+                await LoadFilesAsync();
+                return;
+            }
+
+            FilePageStatus = result.TotalCount == 0
+                ? "No files in this folder"
+                : $"{result.TotalCount:N0} files · Page {CurrentFilePage + 1:N0} of {FilePageCount:N0}";
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer folder or sort request superseded this query.
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            FilePageStatus = $"Unable to list files: {exception.Message}";
+            CurrentFiles.Clear();
+        }
+        finally
+        {
+            if (ReferenceEquals(_fileQueryCancellation?.Token, cancellationToken))
+                IsLoadingFiles = false;
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleFileSortDirection()
+    {
+        IsFileSortDescending = !IsFileSortDescending;
+        CurrentFilePage = 0;
+        LoadFilesCommand.Execute(null);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanGoToPreviousFilePage))]
+    private void PreviousFilePage()
+    {
+        if (CurrentFilePage <= 0)
+            return;
+        CurrentFilePage--;
+        LoadFilesCommand.Execute(null);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanGoToNextFilePage))]
+    private void NextFilePage()
+    {
+        if (CurrentFilePage + 1 >= FilePageCount)
+            return;
+        CurrentFilePage++;
+        LoadFilesCommand.Execute(null);
+    }
+
     [RelayCommand(CanExecute = nameof(CanNavigateUp))]
     private void NavigateUp()
     {
@@ -189,7 +359,11 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         var parent = ScanResult.Directories.FirstOrDefault(directory =>
             string.Equals(directory.Path, CurrentFolderPath, StringComparison.OrdinalIgnoreCase))?.ParentPath;
         if (parent is not null)
+        {
             CurrentFolderPath = parent;
+            CurrentFilePage = 0;
+            LoadFilesCommand.Execute(null);
+        }
     }
 
     [RelayCommand]
@@ -200,14 +374,22 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
 
         if (ScanResult.Directories.Any(directory =>
                 string.Equals(directory.Path, path, StringComparison.OrdinalIgnoreCase)))
+        {
             CurrentFolderPath = path;
+            CurrentFilePage = 0;
+            LoadFilesCommand.Execute(null);
+        }
     }
 
     [RelayCommand]
     private void NavigateToRoot()
     {
         if (ScanResult is not null)
+        {
             CurrentFolderPath = ScanResult.RootPath;
+            CurrentFilePage = 0;
+            LoadFilesCommand.Execute(null);
+        }
     }
 
     [RelayCommand]
@@ -228,6 +410,8 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
     private void CancelScan() => _scanCancellation?.Cancel();
 
     private bool CanStartScan() => SelectedDrive is not null && !IsScanning;
+    private bool CanGoToPreviousFilePage() => CurrentFilePage > 0;
+    private bool CanGoToNextFilePage() => CurrentFilePage + 1 < FilePageCount;
 
     private static string FormatBytes(long bytes)
     {
