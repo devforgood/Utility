@@ -1,0 +1,276 @@
+<Page
+    x:Class="Utility.Modules.DiskAnalyzer.Views.DiskAnalyzerPage"
+    x:Name="RootPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:Utility.Core.Models"
+    xmlns:local="using:Utility.Modules.DiskAnalyzer.Views">
+
+    <Grid Padding="32" RowSpacing="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Spacing="8">
+            <TextBlock Text="Disk Analyzer" Style="{ThemeResource TitleTextBlockStyle}" />
+            <TextBlock Text="Select a drive to analyze its directory and file usage."
+                       Style="{ThemeResource BodyTextBlockStyle}" Opacity="0.72" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" RowSpacing="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Opacity="0.72" />
+                    <Button Grid.Column="1" Content="Refresh drives" Command="{Binding LoadDrivesCommand}" />
+                    <Button Grid.Column="2" Content="Scan selected drive" Command="{Binding ScanCommand}" />
+                </Grid>
+                <TextBlock Text="{Binding ProgressMessage}" Opacity="0.72" />
+                <Button Content="Cancel scan" HorizontalAlignment="Left" Command="{Binding CancelScanCommand}" />
+            </StackPanel>
+
+            <Grid Grid.Row="1" ColumnDefinitions="300,*" ColumnSpacing="16">
+                <ListView ItemsSource="{Binding Drives}" SelectedItem="{Binding SelectedDrive, Mode=TwoWay}"
+                          SelectionMode="Single">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="core:DriveSnapshot">
+                            <Border Padding="12" Margin="0,0,0,6" CornerRadius="8"
+                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{x:Bind Name}" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                                    <TextBlock Text="{x:Bind RootPath}" Opacity="0.72" />
+                                    <TextBlock Text="{x:Bind Format}" Opacity="0.72" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+
+                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="Scan summary" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+                            <Border Padding="12" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
+                                <StackPanel><TextBlock Text="Files" Opacity="0.7" /><TextBlock Text="{Binding ScanResult.FilesScanned}" Style="{ThemeResource TitleTextBlockStyle}" /></StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Padding="12" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
+                                <StackPanel><TextBlock Text="Folders" Opacity="0.7" /><TextBlock Text="{Binding ScanResult.DirectoriesScanned}" Style="{ThemeResource TitleTextBlockStyle}" /></StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Padding="12" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
+                                <StackPanel><TextBlock Text="Total size" Opacity="0.7" /><TextBlock Text="{Binding ScanResult.TotalBytes}" Style="{ThemeResource TitleTextBlockStyle}" /></StackPanel>
+                            </Border>
+                            <Border Grid.Column="3" Padding="12" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
+                                <StackPanel><TextBlock Text="Errors" Opacity="0.7" /><TextBlock Text="{Binding ScanResult.ErrorCount}" Style="{ThemeResource TitleTextBlockStyle}" /></StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Scan issues" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                            <TextBlock Text="Issue details are retained up to 1,000 entries. The error count above includes all recorded errors."
+                                       FontSize="12" Opacity="0.72" TextWrapping="Wrap" />
+                            <ComboBox Header="Filter issues" Width="240"
+                                      SelectedIndex="{Binding SelectedScanIssueFilterIndex, Mode=TwoWay}">
+                                <ComboBoxItem Content="All categories" />
+                                <ComboBoxItem Content="Access denied" />
+                                <ComboBoxItem Content="File or folder not found" />
+                                <ComboBoxItem Content="Security" />
+                                <ComboBoxItem Content="I/O error" />
+                                <ComboBoxItem Content="Other" />
+                            </ComboBox>
+                            <ItemsControl ItemsSource="{Binding VisibleScanIssues}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="core:ScanIssue">
+                                        <Border Padding="8" Margin="0,0,0,4" CornerRadius="6"
+                                                Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
+                                            <StackPanel Spacing="3">
+                                                <TextBlock Text="{x:Bind Category}" FontSize="12"
+                                                           FontWeight="SemiBold" Opacity="0.8" />
+                                                <TextBlock Text="{x:Bind Path}" TextWrapping="Wrap"
+                                                           FontWeight="SemiBold" />
+                                                <TextBlock Text="{x:Bind Message}" TextWrapping="Wrap"
+                                                           FontSize="12" Opacity="0.72" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <TextBlock Text="Folder navigation" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                            <Button Content="Root" Command="{Binding NavigateToRootCommand}" />
+                            <Button Grid.Column="1" Content="Up" Command="{Binding NavigateUpCommand}"
+                                    IsEnabled="{Binding CanNavigateUp}" />
+                            <TextBlock Grid.Column="2" Text="{Binding BreadcrumbText}"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                        <TextBlock Text="Folder usage map · Select a tile to open it"
+                                   Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <Grid x:Name="FolderMapHost" Height="300" />
+
+                        <TextBlock Text="Subfolders" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <ItemsControl ItemsSource="{Binding VisibleFolders}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="core:DirectoryUsageSummary">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" Padding="5">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{x:Bind Name}" />
+                                            <TextBlock Text="{x:Bind Path}" FontSize="11" Opacity="0.65" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{x:Bind TotalBytes}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                        <Button Grid.Column="2" Content="Open"
+                                                Tag="{x:Bind Path}" Click="OnNavigateFolderClick" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Find files" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <TextBox Header="Name contains" PlaceholderText="e.g. report"
+                                         Text="{Binding FileSearchName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Grid.Column="1" Header="Extension" PlaceholderText="e.g. .pdf"
+                                         Text="{Binding FileSearchExtension, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <TextBox Header="Minimum size (bytes)" PlaceholderText="0"
+                                         Text="{Binding FileSearchMinSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Grid.Column="1" Header="Maximum size (bytes)" PlaceholderText="No limit"
+                                         Text="{Binding FileSearchMaxSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <TextBox Header="Modified from" PlaceholderText="e.g. 2026-01-01"
+                                         Text="{Binding FileSearchModifiedAfter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Grid.Column="1" Header="Modified to" PlaceholderText="e.g. 2026-12-31"
+                                         Text="{Binding FileSearchModifiedBefore, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                            <CheckBox Content="Include subfolders" IsChecked="{Binding IsRecursiveFileSearch, Mode=TwoWay}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="Search" Command="{Binding SearchFilesCommand}" />
+                                <Button Content="Clear filters" Command="{Binding ClearFileSearchCommand}" />
+                                <Button Content="Cancel search" Command="{Binding CancelFileSearchCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="Files in this folder" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                                <TextBlock Text="{Binding FilePageStatus}" FontSize="12" Opacity="0.72" />
+                            </StackPanel>
+                            <ComboBox Grid.Column="1" Width="150" SelectedIndex="{Binding SelectedFileSortIndex, Mode=TwoWay}">
+                                <ComboBoxItem Content="Name" />
+                                <ComboBoxItem Content="Size" />
+                                <ComboBoxItem Content="Modified" />
+                            </ComboBox>
+                            <Button Grid.Column="2" Content="{Binding FileSortDirectionLabel}"
+                                    Command="{Binding ToggleFileSortDirectionCommand}" />
+                            <Button Grid.Column="3" Content="Refresh" Command="{Binding LoadFilesCommand}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto,Auto" Padding="5">
+                            <TextBlock Text="Name" FontWeight="SemiBold" />
+                            <TextBlock Grid.Column="1" Text="Size" FontWeight="SemiBold" Margin="0,0,20,0" />
+                            <TextBlock Grid.Column="2" Text="Modified" FontWeight="SemiBold" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding CurrentFiles}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="core:DirectoryFileEntry">
+                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" Padding="5">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{x:Bind Name}" />
+                                            <TextBlock Text="{x:Bind Extension}" FontSize="11" Opacity="0.65" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{x:Bind SizeBytes}" VerticalAlignment="Center" Margin="0,0,20,0" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind LastModified}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6">
+                                            <Button Content="Properties" Tag="{x:Bind Path}"
+                                                    Click="OnShowFilePropertiesClick" />
+                                            <Button Content="Show in Explorer" Tag="{x:Bind Path}"
+                                                    Click="OnShowInExplorerClick" />
+                                            <Button Content="Delete" Tag="{x:Bind Path}"
+                                                    Click="OnDeleteFileClick" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <Button Content="Previous" Command="{Binding PreviousFilePageCommand}" />
+                            <TextBlock Grid.Column="1" Text="{Binding FilePageStatus}" VerticalAlignment="Center"
+                                       HorizontalAlignment="Center" />
+                            <Button Grid.Column="2" Content="Next" Command="{Binding NextFilePageCommand}" />
+                        </Grid>
+
+                        <TextBlock Text="Largest files · Top 100" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <ItemsControl ItemsSource="{Binding ScanResult.LargestFiles}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="core:LargeFileSummary">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" Padding="5">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{x:Bind Name}" />
+                                            <TextBlock Text="{x:Bind Path}" FontSize="11" Opacity="0.65" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{x:Bind SizeBytes}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                        <Button Grid.Column="2" Content="Show in Explorer"
+                                                Tag="{x:Bind Path}" Click="OnShowInExplorerClick" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Duplicate files · SHA-256" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="Find duplicates" Command="{Binding FindDuplicatesCommand}" />
+                                <Button Content="Cancel" Command="{Binding CancelDuplicateScanCommand}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding DuplicateProgressMessage}" TextWrapping="Wrap" Opacity="0.75" />
+                            <ItemsControl ItemsSource="{Binding DuplicateGroups}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="core:DuplicateFileGroup">
+                                        <Border Padding="10" Margin="0,0,0,8" CornerRadius="8"
+                                                Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
+                                            <StackPanel Spacing="6">
+                                                <TextBlock Text="{x:Bind SizeBytes}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{x:Bind ReclaimableBytes}" Opacity="0.75" />
+                                                <TextBlock Text="{x:Bind Sha256}" FontSize="10" TextWrapping="Wrap" Opacity="0.65" />
+                                                <ItemsControl ItemsSource="{x:Bind FilePaths}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Grid ColumnDefinitions="*,Auto" Padding="3">
+                                                                <TextBlock Text="{Binding}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                                <Button Grid.Column="1" Content="Move to Recycle Bin"
+                                                                        Tag="{Binding}" Click="OnDeleteFileClick" />
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <TextBlock Text="File types" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <ItemsControl ItemsSource="{Binding ScanResult.FileTypes}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="core:FileTypeSummary">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" Padding="4">
+                                        <TextBlock Text="{x:Bind Extension}" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind FileCount}" Margin="0,0,16,0" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind TotalBytes}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </Grid>
+</Page>
